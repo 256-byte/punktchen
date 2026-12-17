@@ -5,7 +5,7 @@
 ## Current status
 
 - **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.2 API + provider
+- **Next task:** 11.3 mobile spike + core
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -81,7 +81,7 @@
 | 10 | 10.3 Docs | todo | |
 | 11 | 11.0 Data exploration | done | DATA_MODEL §7 #36–#39: 15,509 shapes / 6 M points, no `shape_dist_traveled` (sequential projection); scheduled dwell only on S-Bahn/regional; realtime in whole minutes, held vehicles visible as pushed departures; dwell model in PLAN 11.1 |
 | 11 | 11.1 Vehicle path builder | done | `transit/vehicles.Build` (pure); snapshot now carries arrivals, last stops and a trip index; Wedding golden: 72 poles in 1 km, 17 vehicles (15 realtime) at Monday 00:00 |
-| 11 | 11.2 API + provider | todo | |
+| 11 | 11.2 API + provider | done | `VehiclesLayer` in OpenAPI 0.2.0 (compatible); `transit.VehiclesProvider` registered; contract + golden tests; live size Alexanderplatz 40 vehicles 4.2 KB gzip, paths not trimmed |
 | 11 | 11.3 Mobile spike + core | todo | |
 | 11 | 11.4 Mobile vehicles layer | todo | |
 | 11 | 11.5 Real paths from shapes | todo | |
@@ -143,6 +143,14 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-17 — task 11.2
+- Done: contract 0.1.0 → 0.2.0 (compatible: new layer id `vehicles`, schemas `VehiclesLayer`, `Vehicle`, `PathStop`; old app builds never ask for it). Generated Go + TS. `transit.VehiclesProvider` (ARCHITECTURE §3.9): 1 km area from in-memory pole coordinates, routes and poles loaded once per schedule (new sqlc queries `VehicleRoutes`, `ScopePoles`), version/health = transit's; mapped in `api/layers.go`, registered in `cmd/server`. Headsigns drop " (Berlin)" like the transit layer.
+- Tests: contract test (layers list, `layers=transit,vehicles` validated, same version as transit, `down` without a snapshot, ETag/304 revalidation); provider golden `vehicles-wedding-1km.golden.json` (Tuesday 17:00, 40 vehicles, 201 path stops, 38.5 KB / 3.7 KB gzip), same answer from one snapshot, static data reloaded after a new import. Backend tests, vet, golangci-lint; mobile typecheck, lint, Vitest, Jest pass. No persist buster needed (additive).
+- Measured on the Compose stack (full feed, Thursday ~23:20): Wedding 24 vehicles 2.9 KB gzip, Alexanderplatz 40 vehicles 4.2 KB gzip (transit layer there 6.4 KB), at most 10–11 stops per path → no trimming (open point from 11.1 closed).
+- Found (not part of this task): the dev database still had the schedule of 2026-11-30. The GTFS import runs at 03:30 or at startup only when the database is empty; with the PC off at night, nothing had been imported for 16 days, and only 6 % of the departures at Alexanderplatz matched realtime (17 of 268). After `POST /internal/import`: 105 of 248 departures realtime, 31 of 40 vehicles. Proposed as a separate task (catch up a missed daily import at startup).
+- New deps: none.
+- Next: 11.3.
 
 ### 2026-12-17 — task 11.1
 - Done: `internal/transit/vehicles`: `Build(source, query, config)` → timed paths (ARCHITECTURE §3.9). The snapshot had departures only, so: `ScheduledDepartures` now also returns `arrival_secs` and the non-boardable stop times (`no_pickup`: last stop, pickup_type 1); `Departure` got `Arrival`, `NoPickup`, `ArrivalDelay`, `ScheduledArrival()`, `PredictedArrival()`, `Key()`; `Snapshot.Departures` stays boardable only, new `Snapshot.NoPickup(pole)` and `Snapshot.Trip(key)` (one more grouped copy of the window); `realtime.Merge` sets the arrival delay; `MatchRatio` counts boardable departures only (as before).

@@ -128,8 +128,10 @@ func serve(ctx context.Context, log *slog.Logger, cfg config.Config) error {
 		return out, err
 	}
 
-	// Map layers (ADR-0008): transit, toilets and drinking fountains (ADR-0010).
+	// Map layers (ADR-0008): transit, toilets and drinking fountains (ADR-0010),
+	// estimated vehicle positions (ADR-0011).
 	transitLayer := transit.NewProvider(pool, builder, transit.WithRealtime(transit.DefaultRealtimeStaleAfter))
+	vehiclesLayer := transit.NewVehiclesProvider(pool, transitLayer)
 	toiletsLayer := amenities.NewToiletsProvider(pool)
 	fountainsLayer := amenities.NewFountainsProvider(pool)
 	refreshAmenities := map[string]func(context.Context) error{
@@ -140,7 +142,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg config.Config) error {
 			log.Warn("amenity layer not ready", "source", source, "error", err.Error())
 		}
 	}
-	layers, err := layer.NewRegistry(transitLayer, toiletsLayer, fountainsLayer)
+	layers, err := layer.NewRegistry(transitLayer, toiletsLayer, fountainsLayer, vehiclesLayer)
 	if err != nil {
 		return err
 	}

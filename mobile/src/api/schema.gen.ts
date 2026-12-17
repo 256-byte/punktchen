@@ -178,7 +178,7 @@ export interface components {
          * @description Identifier of a map layer. More values are added with new layers.
          * @enum {string}
          */
-        LayerId: "transit" | "toilets" | "fountains";
+        LayerId: "transit" | "toilets" | "fountains" | "vehicles";
         LayerInfo: {
             id: components["schemas"]["LayerId"];
             /**
@@ -251,6 +251,7 @@ export interface components {
             transit?: components["schemas"]["TransitLayer"];
             toilets?: components["schemas"]["ToiletsLayer"];
             fountains?: components["schemas"]["FountainsLayer"];
+            vehicles?: components["schemas"]["VehiclesLayer"];
         };
         ToiletsLayer: {
             /** @enum {string} */
@@ -339,6 +340,66 @@ export interface components {
             fromMonth: number;
             /** Format: int32 */
             toMonth: number;
+        };
+        VehiclesLayer: {
+            /** @enum {string} */
+            layer: "vehicles";
+            /**
+             * @description Vehicles that leave or end at a stop within 1 km of the cache
+             *     cell's centre in the next 10 minutes, or left one in the last 2
+             *     minutes; cancelled trips are left out. Soonest first, at most 40.
+             *     The area is the layer's own: `radius` does not change it.
+             */
+            features: components["schemas"]["Vehicle"][];
+        };
+        /** @description One trip instance with its estimated path. */
+        Vehicle: {
+            /**
+             * @description Stable key of the trip instance, `serviceDate/tripId`.
+             * @example 2026-11-08/310795575
+             */
+            id: string;
+            /** @example 310795575 */
+            tripId: string;
+            /**
+             * Format: date
+             * @description Service day of the trip (may be the previous calendar day after midnight).
+             * @example 2026-11-08
+             */
+            serviceDate: string;
+            /** @example 120 */
+            line: string;
+            mode: components["schemas"]["Mode"];
+            /**
+             * @description Line colour as `#RRGGBB`, as in `Direction.color`; null if none.
+             * @example #A5027D
+             */
+            color: string | null;
+            /** @example S+U Hauptbahnhof */
+            headsign: string;
+            /**
+             * @description `realtime`: the times toward its next stop are predicted from
+             *     GTFS-RT; `scheduled`: timetable only (the app shows it dimmed).
+             * @enum {string}
+             */
+            source: "realtime" | "scheduled";
+            /**
+             * @description The stops of the path in travel order: the one the vehicle left
+             *     last (or waits at), then the following ones up to the first stop
+             *     after the area. The vehicle stands at a stop from `arrive` to
+             *     `depart` and moves from one stop's `depart` to the next one's
+             *     `arrive` (a straight line for now). Before the first `arrive` it
+             *     is not there yet; after the last `arrive` it is gone or beyond
+             *     the path. Times never run backwards.
+             */
+            path: components["schemas"]["PathStop"][];
+        };
+        PathStop: {
+            /** @example de:11000:900009104::4 */
+            stopId: string;
+            location: components["schemas"]["LatLng"];
+            arrive: components["schemas"]["Timestamp"];
+            depart: components["schemas"]["Timestamp"];
         };
         TransitLayer: {
             /** @enum {string} */

@@ -167,7 +167,7 @@ Nearby (`NearbyToilets`, `NearbyFountains`): every row within `radius_m`, plus t
 | GET | `/v1/stations/{stationId}` | one transit station with all poles and more departures (sheet) |
 | POST | `/internal/import` | dev-only: start a GTFS import (`PUNKTCHEN_DEV=true`, else 404); 202 at once, 409 while one runs |
 
-Rules: `radius` 100–1000 (default 500). `layers` comma-separated (`transit`, `toilets`, `fountains`), default `transit`. Unknown layer → 400. All times ISO-8601 with offset, Europe/Berlin. `/v1/nearby` answers for the centre of the request's geohash cell (precision 7) with `radius` + the cell's half diagonal (~90 m in Berlin; ADR-0006, task 5.1): `meta.cell` names the cell, `distanceMeters` is from its centre.
+Rules: `radius` 100–1000 (default 500). `layers` comma-separated (`transit`, `toilets`, `fountains`, `vehicles`), default `transit`. Unknown layer → 400. All times ISO-8601 with offset, Europe/Berlin. `/v1/nearby` answers for the centre of the request's geohash cell (precision 7) with `radius` + the cell's half diagonal (~90 m in Berlin; ADR-0006, task 5.1): `meta.cell` names the cell, `distanceMeters` is from its centre.
 
 ### 5.2 `/v1/nearby` response
 
@@ -229,6 +229,14 @@ Rules: `radius` 100–1000 (default 500). `layers` comma-separated (`transit`, `
 ```
 
 - `layers.toilets` / `layers.fountains` (Phase 9, ADR-0010; schemas `Toilet`, `Fountain` in `api/openapi.yaml`): every feature within the search radius, filled up to the nearest 3 within 2 km, nearest first, `distanceMeters` from the cell centre. Toilet: `kind` (`toilet` / `urinal`), `address`, `district`, `operator`, `eventOnly`, `openingHours` (source text), `open24h`, `feeEuro`, `payment`, `accessible`, `mostlyAccessible`, `changingTable` (null = unknown). Fountain: `place`, `district`, `model`, `builtYear`, `season {fromMonth, toMonth}`, `outOfService` (reason text or null); the app decides "in season" from the device date. Both: `meta.layers.<id>.version` = id of the last import that changed the data.
+- `layers.vehicles` (Phase 11, ADR-0011, task 11.2; schemas `VehiclesLayer`, `Vehicle`, `PathStop`): estimated positions of the vehicles that leave or end at a pole within **1 km** of the cell centre in the next 10 min, or left one in the last 2 min; at most 40, soonest first; `radius` does not change the area. Per vehicle: `id` (`serviceDate/tripId`), `tripId`, `serviceDate`, `line`, `mode`, `color` (as `Direction.color`), `headsign` (locality suffix dropped), `source` (`realtime` / `scheduled`, the app dims the latter) and `path`: stops with `stopId`, `location`, `arrive`, `depart` (absolute times). The vehicle stands at a stop from `arrive` to `depart` and moves to the next stop's `arrive`; before the first `arrive` it is not there yet. Rules and dwell model: ARCHITECTURE §3.9. Version and health = the transit layer's (same snapshot); like departures, paths are cut at the snapshot's time.
+  ```json
+  { "id": "2026-12-17/314026542", "tripId": "314026542", "serviceDate": "2026-12-17", "line": "S9", "mode": "sbahn",
+    "color": "#992746", "headsign": "Flughafen BER", "source": "realtime",
+    "path": [ { "stopId": "de:11000:900100004:1:50", "location": { "lat": 52.514193, "lng": 13.419471 },
+                "arrive": "2026-12-17T23:24:24+01:00", "depart": "2026-12-17T23:24:54+01:00" }, … ] }
+  ```
+  Size (live, Thursday 2026-12-17 23:23; the example above is a real vehicle of that answer): Wedding 24 vehicles, 22.5 KB / 2.9 KB gzip; Alexanderplatz 40 vehicles (214 path stops, at most 10 per vehicle), 40.7 KB / 4.2 KB gzip; all four layers at Alexanderplatz 10.8 KB gzip. Paths are not trimmed.
 - `predicted` and `delaySeconds` are null when `source = "scheduled"`.
 - Max 3 departures per direction in `/nearby`; max 10 in `/stations/{id}`. Departures start at the snapshot's time (`GeneratedAt`), not the request time, so a response depends only on the snapshot version; the app drops the ones that left since.
 - Which directions a pole lists: §3.2 "API directions of a pole".

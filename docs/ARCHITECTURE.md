@@ -113,7 +113,7 @@ type Provider interface {
 - The package does not import the OpenAPI types: payloads are opaque (`any`) and the API maps each layer's payload to its typed field.
 - Each layer has its **own typed payload** in OpenAPI (discriminated by `layer`).
 - Static layers (e.g. toilets) refresh rarely; live layers (transit) refresh in seconds. The cache handles both through `Version()`.
-- Layers: `transit` (below) and, since Phase 9, `toilets` and `fountains` (§3.8, ADR-0010).
+- Layers: `transit` (below) and, since Phase 9, `toilets` and `fountains` (§3.8, ADR-0010); since Phase 11 `vehicles` (§3.9, ADR-0011).
 - **Transit provider** (`internal/transit`, task 2.4):
   - Per request: `NearbyPoles` (poles in the circle with their station) and `PoleDirections` (directions of those poles + route agency/colour), two indexed queries; departures come from the current snapshot, never from the DB. `Station(id)` does the same for all poles of one station (sheet, 10 departures per direction).
   - The payload is the generated contract type (`*openapi.TransitLayer`), so the golden test files are the API JSON.
@@ -167,6 +167,7 @@ VBB publishes no vehicle positions, so `vehicles.Build` (task 11.1, pure) estima
 - **Path:** from the stop the vehicle left last (or waits at) to the first stop after the last area stop it reaches within the horizon (a ring line coming back later is not part of it). Each stop has absolute `Arrive` and `Depart`; between stops the vehicle moves from `Depart` to `Arrive`, before the first `Arrive` it is not there yet. Poles without coordinates are left out (straight on).
 - **Times** (PLAN 11.1, DATA_MODEL §7 #37, #38): a stop without realtime after one with realtime takes that delay (VBB sometimes sends a stop without a delay between delayed ones; without this the vehicle would jump back). Runs of stops at one and the same minute are spread by distance up to the next later stop. A predicted dwell is kept; otherwise the vehicle arrives the mode's dwell earlier (bus 15 s, tram 20 s, U-Bahn 25 s, S-Bahn 30 s, regional 60 s), at most half the time since the stop before; at the first stop of a path with nothing before it stands 2 min (`TerminusWait`); at a last stop it arrives and ends. Times never run backwards.
 - Straight lines between stops until task 11.5 brings the shapes.
+- **Provider** (task 11.2, `transit.VehiclesProvider`, layer `vehicles`): reads the transit layer's snapshots, so version and health are the transit layer's and the cell cache / ETag need no change. The area is its own: in-scope poles within 1 km of the cell centre (`DefaultVehiclesRadius`), whatever `radius` the request has. Routes (line, mode, colour as in §3.5) and the coordinates of all ~10,800 in-scope poles are loaded once per schedule (`VehicleRoutes`, `ScopePoles` in one REPEATABLE READ transaction, keyed by the live schedule id) and kept in memory, so a request does no database work; the area is picked from them by distance. `Now` is the snapshot's `GeneratedAt`, so one snapshot gives one answer.
 
 ## 4. Mobile architecture
 

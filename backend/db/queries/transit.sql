@@ -39,3 +39,20 @@ WHERE s.station_id = sqlc.arg(station_id)
   AND coalesce(p.location_type, 0) = 0
   AND EXISTS (SELECT 1 FROM gtfs.pole_directions d WHERE d.stop_id = p.stop_id)
 ORDER BY p.stop_id;
+
+-- name: VehicleRoutes :many
+-- Every route with what a vehicle shows (task 11.2): line, mode input and
+-- colour input. Loaded once per schedule.
+SELECT route_id,
+       coalesce(agency_id, '')::text AS agency_id,
+       coalesce(route_short_name, '')::text AS line,
+       route_type,
+       coalesce(route_color, '')::text AS route_color
+FROM gtfs.routes;
+
+-- name: ScopePoles :many
+-- Coordinates of every in-scope pole (task 11.2): vehicle paths and the
+-- vehicles' area. Loaded once per schedule (~11,000 rows).
+SELECT stop_id, stop_lat::double precision AS lat, stop_lon::double precision AS lng
+FROM gtfs.stops
+WHERE in_scope AND coalesce(location_type, 0) = 0 AND stop_lat IS NOT NULL AND stop_lon IS NOT NULL;
