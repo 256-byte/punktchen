@@ -5,7 +5,7 @@
 ## Current status
 
 - **Active phase:** Phase 10 — Map look: satellite 3D and snow (added 2026-11-19; Phase 8 alerts on hold)
-- **Next task:** 10.0 spike on the iPhone
+- **Next task:** 10.1 map style switch (snow overlay 10.2 dropped 2026-12-17)
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -76,9 +76,9 @@
 | 9 | 9.4 API + providers | done | `ToiletsLayer`, `FountainsLayer` in OpenAPI; `ToiletsProvider`, `FountainsProvider` (version + rows in one REPEATABLE READ tx); registered with transit; contract + ETag tests |
 | 9 | 9.5 Mobile layers | done | `toiletsLayer`, `fountainsLayer`: own icons, greyed when not usable now, below transit; sheets; "WC" / "Water" switches (registry `toggle`); one request for all layers; checked on the iPhone (user, 2026-11-18) |
 | 9 | 9.6 Docs | done | README: status, layers, architecture diagram, ADR table (links fixed, 0009 corrected, 0010 added), data licences |
-| 10 | 10.0 Spike on the iPhone | todo | |
+| 10 | 10.0 Spike on the iPhone | done | Dev "look" panel: all six iOS map types switch on the phone; UI 120 / JS 60 fps. Snow prototype built (Reanimated and Skia), tried and removed; panel without snow checked on the iPhone (user, 2026-12-17) |
 | 10 | 10.1 Map style switch | todo | |
-| 10 | 10.2 Snow overlay | todo | |
+| 10 | 10.2 Snow overlay | dropped | User decision 2026-12-17 after trying the prototype |
 | 10 | 10.3 Docs | todo | |
 
 Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the next phase when it becomes active.
@@ -116,6 +116,7 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | 2026-11-18 | Phase 9 (toilets + drinking fountains from Berlin open data) added and runs before Phase 8; nextbike undecided; elevator status too detailed for now; other Berlin datasets (bike parking, playgrounds, chargers, trees, Wi-Fi, bathing spots) not now — user decisions after the open-data research | ADR-0010 |
 | 2026-11-18 | Sparse layers: features within the radius, filled up to the nearest 3 within 2 km; event-only toilets shown with a note; fountains out of season or out of service shown greyed with the reason — user decisions | ADR-0010 |
 | 2026-11-19 | Phase 10 (satellite 3D + snow) added: Apple flyover / Google satellite via `mapType`, snow as a screen-space layer above the map; no new data source, no backend change. Weather-driven snow and our own Berlin imagery/3D stay under "Later" — user decision | — (no architecture change) |
+| 2026-12-17 | Snow effect dropped (10.2 and the weather-driven snow under "Later"): the user did not like how it looked on the phone. Map type switching stays; for now as the dev panel, so the user can switch freely | — |
 
 ## Open questions
 
@@ -135,6 +136,15 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-17 — task 10.0 (spike)
+- Done: dev-only "Dev: look" panel on the map (below "Dev: place"): map type Std / Muted / Sat / Hyb / SatFly / HybFly (`mapType` on `MapView`), with an FPS meter (UI and JS thread, logged as `[look] …` to Metro every 5 s). "Brandenburger Tor" added to the dev place picker for the flyover check.
+- Snow prototype: flakes as a pure function of time (seeded), drawn with Reanimated (one view per flake) and with Skia (one canvas), 150–1200 flakes. Tried on the iPhone (user): it worked, with a short dip in the frame rate only when switching it on or off, but the user did not like the look → removed with its code and the Skia dependency; 10.2 dropped.
+- Measured on the iPhone (user): UI 120 fps, JS 60 fps across the map types.
+- Tests: typecheck, lint, Vitest + Jest pass; iOS bundle exports.
+- New deps: none (`@shopify/react-native-skia` was added for the comparison and removed again).
+- iPhone check without snow (user): map types switch, no issues.
+- Next: 10.1.
 
 ### 2026-11-19 — map look research, Phase 10 drafted
 - Research (user question: snow on the 3D map, real imagery in 3D): Apple Maps / react-native-maps give no access to the 3D scene, so effects can only be a screen-space layer above the map. Apple's `satelliteFlyover` / `hybridFlyover` already show a photographic 3D Berlin (iOS only). Free Berlin sources: Geoportal DOP20 orthophotos (WMS/Atom, mostly dl-de/zero-2.0), LoD2 buildings (dl-de/zero-2.0), textured Berlin 3D mesh (OBJ, Business Location Center). MapLibre Native has no 3D terrain yet; Google Photorealistic 3D Tiles cost money past 1,000 requests/month and have no native RN path.

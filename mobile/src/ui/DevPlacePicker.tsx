@@ -18,6 +18,8 @@ export const DEV_PLACES: readonly { name: string; center: LatLng }[] = [
   { name: 'U Eberswalder Str.', center: { lat: 52.54109, lng: 13.41216 } },
   { name: 'S Wannsee', center: { lat: 52.42173, lng: 13.17893 } },
   { name: 'U Hermannplatz/Sonnenallee', center: { lat: 52.48749, lng: 13.4262 } },
+  // Task 10.0: flyover 3D landmark (Pariser Platz).
+  { name: 'Brandenburger Tor', center: { lat: 52.51627, lng: 13.3777 } },
 ];
 
 /**

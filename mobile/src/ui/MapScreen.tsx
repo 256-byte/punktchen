@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import BottomSheet from '@gorhom/bottom-sheet';
-import MapView from 'react-native-maps';
+import MapView, { type MapType } from 'react-native-maps';
 import { useStore } from 'zustand';
 
 import { type ApiClient, failureOf } from '@/api/client';
@@ -22,6 +22,8 @@ import { locationStore, type LocationStore } from '@/state/location';
 
 import { MapAttribution } from './Attribution';
 import { BackendStatus } from './BackendStatus';
+import { DevLookPanel } from './dev/DevLook';
+import { DEFAULT_MAP_TYPE } from './dev/look';
 import { DevPlacePicker } from './DevPlacePicker';
 import { StatusBanner } from './StatusBanner';
 import { themedStyles, useTheme } from './theme';
@@ -69,6 +71,8 @@ export function MapScreen({
   const [combineStops, setCombineStops] = useState(COMBINE_STOPS_DEFAULT);
   // Layers switched off on the map (Phase 9); not saved across app starts.
   const [hidden, setHidden] = useState<ReadonlySet<LayerId>>(() => new Set());
+  // Task 10.0: map type from the dev panel.
+  const [mapType, setMapType] = useState<MapType>(DEFAULT_MAP_TYPE);
   const pitchedRef = useRef(false);
   const deltaRef = useRef(initialRegion.latitudeDelta);
   const following = useRef(true);
@@ -196,6 +200,7 @@ export function MapScreen({
         initialRegion={initialRegion}
         // Light or dark map with the system (task 7.1): Apple Maps and Google Maps.
         userInterfaceStyle={scheme}
+        mapType={mapType}
         showsUserLocation={followsDevice}
         showsBuildings
         pitchEnabled
@@ -233,6 +238,7 @@ export function MapScreen({
             onToggle={() => toggleLayer(layer.id)}
           />
         ))}
+      {devTools ? <DevLookPanel mapType={mapType} onChange={setMapType} /> : null}
       {devTools ? <DevPlacePicker store={store} /> : null}
       {client === null ? (
         <View style={styles.status}>
