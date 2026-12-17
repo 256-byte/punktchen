@@ -123,6 +123,7 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | 2026-11-19 | Phase 10 (satellite 3D + snow) added: Apple flyover / Google satellite via `mapType`, snow as a screen-space layer above the map; no new data source, no backend change. Weather-driven snow and our own Berlin imagery/3D stay under "Later" — user decision | — (no architecture change) |
 | 2026-12-17 | Phase 10 paused (10.1, 10.3 open), its branch merged; Phase 11 active — user decision | — |
 | 2026-12-17 | Phase 11 (approaching vehicles, estimated positions) added; ADR-0011 accepted: 1 km vehicle area, timetable-only vehicles dimmed, U-Bahn drawn normally — user decisions | ADR-0011 |
+| 2026-12-18 | Exception to "stay in the current phase": catch-up fix for the GTFS and amenity schedulers (import at startup / after a wake-up when last confirmed > 24 h ago) in its own PR during Phase 11 — user-approved | — (ARCHITECTURE §3.1, §3.8) |
 | 2026-12-17 | Snow effect dropped (10.2 and the weather-driven snow under "Later"): the user did not like how it looked on the phone. Map type switching stays; for now as the dev panel, so the user can switch freely | — |
 
 ## Open questions
@@ -143,6 +144,13 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-18 — fix: catch up stale imports (outside Phase 11, user-approved)
+- Problem: the dev PC is often off at 03:30, and the scheduler imported at startup only when the database was empty. On 2026-12-17 the Compose db still had the 2026-11-30 feed (last attempt 2026-12-01), and only 6 % of departures at Alexanderplatz matched realtime (VBB's GTFS-RT uses the new feed's trip ids).
+- Done: `static.Scheduler` and `amenities.Scheduler` import at once at startup and after a wake-up when the last `succeeded`/`skipped` attempt is over 24 h old (`platform.Overdue`, trigger `catch_up`); wake-ups from `platform.ClockJumps` (wall clock vs. one-minute ticker, jump > 5 min). `importlog.Log.LastCheck`, `SchedulerConfig.LastCheck` (GTFS), `Job.LastCheck` (amenities). ARCHITECTURE §3.1, §3.8.
+- Tests: fake clock + fake status: stale → catch-up at startup, never confirmed → import, fresh → wait for the slot, wake while fresh → new plan only, wake after the slot → catch-up, failed catch-up → retry in 1 h (both schedulers); `Overdue`, `ClockJumps` unit tests; `LastCheck` against PostGIS (skipped counts, failed does not). Backend tests, vet, golangci-lint pass.
+- New deps: none.
+- Next: 11.0 data exploration.
 
 ### 2026-12-17 — vehicle positions research, Phase 11 drafted
 - Research (user question: show live vehicles approaching the nearby stops): VBB still publishes no VehiclePositions (feed page, MobilityData, Transitland; DATA_MODEL §7 #16); the HAFAS "radar" of the transport.rest wrappers is unofficial. Positions can be estimated from the snapshot's predicted stop times, animated on the device from timed paths.
