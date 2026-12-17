@@ -4,8 +4,8 @@
 
 ## Current status
 
-- **Active phase:** Phase 10 — Map look: satellite 3D and snow (added 2026-11-19; Phase 8 alerts on hold)
-- **Next task:** 10.1 map style switch (snow overlay 10.2 dropped 2026-12-17)
+- **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
+- **Next task:** 11.0 data exploration
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -79,6 +79,13 @@
 | 10 | 10.1 Map style switch | todo | |
 | 10 | 10.2 Snow overlay | dropped | User decision 2026-12-17 after trying the prototype |
 | 10 | 10.3 Docs | todo | |
+| 11 | 11.0 Data exploration | todo | |
+| 11 | 11.1 Vehicle path builder | todo | |
+| 11 | 11.2 API + provider | todo | |
+| 11 | 11.3 Mobile spike + core | todo | |
+| 11 | 11.4 Mobile vehicles layer | todo | |
+| 11 | 11.5 Real paths from shapes | todo | |
+| 11 | 11.6 Docs | todo | |
 
 Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the next phase when it becomes active.
 
@@ -114,6 +121,8 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | 2026-11-18 | Phase 9 (toilets + drinking fountains from Berlin open data) added and runs before Phase 8; nextbike undecided; elevator status too detailed for now; other Berlin datasets (bike parking, playgrounds, chargers, trees, Wi-Fi, bathing spots) not now — user decisions after the open-data research | ADR-0010 |
 | 2026-11-18 | Sparse layers: features within the radius, filled up to the nearest 3 within 2 km; event-only toilets shown with a note; fountains out of season or out of service shown greyed with the reason — user decisions | ADR-0010 |
 | 2026-11-19 | Phase 10 (satellite 3D + snow) added: Apple flyover / Google satellite via `mapType`, snow as a screen-space layer above the map; no new data source, no backend change. Weather-driven snow and our own Berlin imagery/3D stay under "Later" — user decision | — (no architecture change) |
+| 2026-12-17 | Phase 10 paused (10.1, 10.3 open), its branch merged; Phase 11 active — user decision | — |
+| 2026-12-17 | Phase 11 (approaching vehicles, estimated positions) added; ADR-0011 accepted: 1 km vehicle area, timetable-only vehicles dimmed, U-Bahn drawn normally — user decisions | ADR-0011 |
 | 2026-12-17 | Snow effect dropped (10.2 and the weather-driven snow under "Later"): the user did not like how it looked on the phone. Map type switching stays; for now as the dev panel, so the user can switch freely | — |
 
 ## Open questions
@@ -134,6 +143,12 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-17 — vehicle positions research, Phase 11 drafted
+- Research (user question: show live vehicles approaching the nearby stops): VBB still publishes no VehiclePositions (feed page, MobilityData, Transitland; DATA_MODEL §7 #16); the HAFAS "radar" of the transport.rest wrappers is unofficial. Positions can be estimated from the snapshot's predicted stop times, animated on the device from timed paths.
+- Done: ADR-0011 (proposed), Phase 11 in PLAN.md (11.0–11.6). VBB's GTFS-RT terms changed on 2026-12-14 (limit per IPv6 /64, uncompressed 2/min) → DATA_MODEL §7 #35; our poller is unaffected.
+- User accepted ADR-0011 (1 km area, timetable-only vehicles dimmed, U-Bahn normal) and asked to merge `feature/map-look` into master now and start Phase 11 on a new branch; 10.1 and 10.3 stay open.
+- Next: 11.0.
 
 ### 2026-12-17 — task 10.0 (spike)
 - Done: dev-only "Dev: look" panel on the map (below "Dev: place"): map type Std / Muted / Sat / Hyb / SatFly / HybFly (`mapType` on `MapView`), with an FPS meter (UI and JS thread, logged as `[look] …` to Metro every 5 s). "Brandenburger Tor" added to the dev place picker for the flyover check.
