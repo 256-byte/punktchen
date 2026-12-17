@@ -44,6 +44,8 @@ SELECT st.trip_id,
        st.stop_id,
        st.stop_sequence,
        st.departure_secs::integer AS departure_secs,
+       coalesce(st.arrival_secs, st.departure_secs)::integer AS arrival_secs,
+       (coalesce(st.pickup_type, 0) = 1 OR st.stop_sequence >= ti.last_stop_sequence)::boolean AS no_pickup,
        ti.route_id,
        coalesce(ti.direction_id, -1)::smallint AS direction_id,
        ti.headsign,
@@ -54,8 +56,6 @@ JOIN gtfs.service_dates sd ON sd.service_id = ti.service_id AND sd.service_date 
 JOIN gtfs.stops s ON s.stop_id = st.stop_id
 WHERE st.departure_secs BETWEEN $2::integer AND $3::integer
   AND s.in_scope
-  AND coalesce(st.pickup_type, 0) <> 1
-  AND st.stop_sequence < ti.last_stop_sequence
 `
 
 type ScheduledDeparturesParams struct {
@@ -69,18 +69,21 @@ type ScheduledDeparturesRow struct {
 	StopID        string
 	StopSequence  int32
 	DepartureSecs int32
+	ArrivalSecs   int32
+	NoPickup      bool
 	RouteID       string
 	DirectionID   int16
 	Headsign      string
 	StopHeadsign  string
 }
 
-// Boardable departures at in-scope poles of one service day whose
-// departure_secs (seconds since the day's "noon minus 12 h") lie in
-// [from_secs, to_secs] (ARCHITECTURE §3.2). The caller turns service day +
-// seconds into absolute times and asks once per service day that can reach
-// the window. Left out: a trip's last stop (it only arrives there) and stop
-// times without pickup (pickup_type 1). Uses stop_times_departure_idx; run it
+// Stop times at in-scope poles of one service day whose departure_secs
+// (seconds since the day's "noon minus 12 h") lie in [from_secs, to_secs]
+// (ARCHITECTURE §3.2). The caller turns service day + seconds into absolute
+// times and asks once per service day that can reach the window. A trip's
+// last stop (it only arrives there) and stop times without pickup
+// (pickup_type 1) come with no_pickup set: departure boards leave them out,
+// vehicle paths need them (task 11.1). Uses stop_times_departure_idx; run it
 // with plan_cache_mode = force_custom_plan (a generic plan cannot see how
 // narrow the range is).
 func (q *Queries) ScheduledDepartures(ctx context.Context, arg ScheduledDeparturesParams) ([]ScheduledDeparturesRow, error) {
@@ -97,6 +100,8 @@ func (q *Queries) ScheduledDepartures(ctx context.Context, arg ScheduledDepartur
 			&i.StopID,
 			&i.StopSequence,
 			&i.DepartureSecs,
+			&i.ArrivalSecs,
+			&i.NoPickup,
 			&i.RouteID,
 			&i.DirectionID,
 			&i.Headsign,

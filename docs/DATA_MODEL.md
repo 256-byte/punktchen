@@ -339,7 +339,9 @@ type Departure struct {
     DirectionID  int16      // NoDirection (-1) if the feed has none
     Headsign     string     // direction key = pole_directions.headsign
     StopHeadsign string     // what the vehicle shows at this stop; "" if none
-    Scheduled    time.Time  // Europe/Berlin
+    Scheduled    time.Time  // departure, Europe/Berlin
+    Arrival      time.Time  // zero: same as Scheduled (task 11.1)
+    NoPickup     bool       // last stop or pickup_type 1: not on departure boards (task 11.1)
 }
 
 // Immutable once published (ADR-0005); read without locks.
@@ -349,7 +351,9 @@ type Snapshot struct {
     ScheduleID  int64     // OID of the live gtfs schema the departures come from
     From, To    time.Time // window covered, half-open
     // unexported: one array grouped by pole; Departures(stopID) returns a
-    // pole's departures sorted by time, Len(), Stops()
+    // pole's boardable departures sorted by time, Len(), Stops();
+    // NoPickup(stopID) the others; Trip(TripKey) a trip instance's stop
+    // times by stop_sequence (task 11.1)
 }
 ```
 
@@ -376,7 +380,7 @@ type TripUpdate struct {
 type State struct { FeedTime time.Time /* header.timestamp */; trips map[TripKey]*TripUpdate }
 ```
 
-- Realtime fields of `departures.Departure` (task 4.3, set by `realtime.Merge`): `Delay int32` (seconds), `Realtime bool` (a delay, own or propagated), `Cancelled bool`; `Predicted()` = Scheduled + Delay when Realtime. Since task 4.4: `Snapshot.RealtimeFeedTime` (header.timestamp of the merged feed, zero without realtime) and departures inside a pole ordered by `Predicted()`. API: realtime departures get `predicted` (scheduled + delay, Berlin offset), `delaySeconds` and `source: realtime`; `cancelled` from the trip; `realtimeAgeSeconds` = now − `RealtimeFeedTime`.
+- Realtime fields of `departures.Departure` (task 4.3, set by `realtime.Merge`): `Delay int32` (seconds), `Realtime bool` (a delay, own or propagated), `Cancelled bool`; `Predicted()` = Scheduled + Delay when Realtime. Since task 11.1 also `ArrivalDelay int32` (the arrival event's delay, else Delay) and `PredictedArrival()`. Since task 4.4: `Snapshot.RealtimeFeedTime` (header.timestamp of the merged feed, zero without realtime) and departures inside a pole ordered by `Predicted()`. API: realtime departures get `predicted` (scheduled + delay, Berlin offset), `delaySeconds` and `source: realtime`; `cancelled` from the trip; `realtimeAgeSeconds` = now − `RealtimeFeedTime`.
 
 ## 9. Mobile core types (reference)
 

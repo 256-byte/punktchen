@@ -5,7 +5,7 @@
 ## Current status
 
 - **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.1 vehicle path builder
+- **Next task:** 11.2 API + provider
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -80,7 +80,7 @@
 | 10 | 10.2 Snow overlay | dropped | User decision 2026-12-17 after trying the prototype |
 | 10 | 10.3 Docs | todo | |
 | 11 | 11.0 Data exploration | done | DATA_MODEL §7 #36–#39: 15,509 shapes / 6 M points, no `shape_dist_traveled` (sequential projection); scheduled dwell only on S-Bahn/regional; realtime in whole minutes, held vehicles visible as pushed departures; dwell model in PLAN 11.1 |
-| 11 | 11.1 Vehicle path builder | todo | |
+| 11 | 11.1 Vehicle path builder | done | `transit/vehicles.Build` (pure); snapshot now carries arrivals, last stops and a trip index; Wedding golden: 72 poles in 1 km, 17 vehicles (15 realtime) at Monday 00:00 |
 | 11 | 11.2 API + provider | todo | |
 | 11 | 11.3 Mobile spike + core | todo | |
 | 11 | 11.4 Mobile vehicles layer | todo | |
@@ -143,6 +143,14 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-17 — task 11.1
+- Done: `internal/transit/vehicles`: `Build(source, query, config)` → timed paths (ARCHITECTURE §3.9). The snapshot had departures only, so: `ScheduledDepartures` now also returns `arrival_secs` and the non-boardable stop times (`no_pickup`: last stop, pickup_type 1); `Departure` got `Arrival`, `NoPickup`, `ArrivalDelay`, `ScheduledArrival()`, `PredictedArrival()`, `Key()`; `Snapshot.Departures` stays boardable only, new `Snapshot.NoPickup(pole)` and `Snapshot.Trip(key)` (one more grouped copy of the window); `realtime.Merge` sets the arrival delay; `MatchRatio` counts boardable departures only (as before).
+- Found on the real Wedding data (golden): (1) minute-rounded times put several stops into one minute (bus 120: three stops at 00:04) → runs are spread by distance; (2) VBB sent one stop without a delay between stops at −3 min → the builder carries the last realtime delay to later stops without one (the departure board keeps the merge rule).
+- Tests: table-driven `TestBuild` (19 cases: between stops, late, early, cancelled, skipped, not started, horizon, ends in the area, just left, ring line twice, predicted dwell, dwell cap, same-minute spread, carried delay, backwards times, unknown pole, order + cap), fields, after midnight + DST; golden `TestBuildWeddingGolden` (recorded feed + Wedding subset, `testdata/wedding-1km.golden.txt`); snapshot trip index and arrival tests; loader test for no-pickup and arrivals; merge arrival delay. Vehicles coverage 94.5 %. All backend tests, vet and golangci-lint pass.
+- Open for 11.2: paths of vehicles 10 min away start far outside the area (U6 from Hallesches Tor); measure the response size before trimming.
+- New deps: none.
+- Next: 11.2.
 
 ### 2026-12-17 — task 11.0
 - Done: data exploration for ADR-0011 on the current static zip (downloaded 2026-12-17) and 12 live GTFS-RT samples (Thursday 22:27–22:32 Berlin, 30 s apart so that with the Compose poller we stayed under 7/min). Facts DATA_MODEL §7 #36–#39.
