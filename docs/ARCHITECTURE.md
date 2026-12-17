@@ -68,7 +68,7 @@ All backend parts live in **one binary** (modular monolith, ADR-0002). Package b
 
 ### 3.3 `transit/realtime` — GTFS-RT ingestor
 
-- **Source:** `https://production.gtfsrt.vbb.de/data` (CC BY 4.0, no auth, **max 7 req/min** since 2026-11-02, ETag supported). Config: `PUNKTCHEN_GTFSRT_URL`. Terms on https://production.gtfsrt.vbb.de/ (DATA_MODEL §7 #20).
+- **Source:** `https://production.gtfsrt.vbb.de/data` (CC BY 4.0, no auth, **max 7 req/min** since 2026-11-02, per IPv6 /64 and 2/min uncompressed since 2026-12-14, ETag supported). Config: `PUNKTCHEN_GTFSRT_URL`. Terms on https://production.gtfsrt.vbb.de/ (DATA_MODEL §7 #20, #35).
 - Poll every 15 s (config, floor 10 s) with `If-None-Match`. 304 → nothing to do.
 - Request compressed data (`Accept-Encoding: gzip`; ~5× smaller) and send a User-Agent that names the project and its repository URL.
 - Parse protobuf `FeedMessage`; the feed contains **TripUpdates only** (no vehicle positions, no alerts).

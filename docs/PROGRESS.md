@@ -4,8 +4,8 @@
 
 ## Current status
 
-- **Active phase:** Phase 10 — Map look: satellite 3D and snow (added 2026-11-19; Phase 8 alerts on hold)
-- **Next task:** 10.0 spike on the iPhone
+- **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
+- **Next task:** 11.0 data exploration
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -68,7 +68,6 @@
 | 7 | 7.8 Combined stop popup | done | `stopGroups`: same station + main mode; rail ≤ 60 m, tram ≤ 50 m with a shared running line; bus stops never (user decision after the iPhone check); "Combine" switch on the map (default on); sections with a divider, up to 6 rows dealt per section; checked on 6 real areas (DATA_MODEL §7 #32); checked on the iPhone (user, 2026-11-17) |
 | 7 | 7.9 Marker overlap avoidance | done | `layoutLabels` (greedy, nearest free spot, sideways first) on the map's own projection after each camera move; back in place when zoomed in; checked on the iPhone (user); no line/dot to the stop (user decision) |
 | 7 | 7.10 Mode icons in marker header | done | Header with mode icons + station name in every marker, all zoom levels, and in the station sheet title; S/U drawn by us, tram/bus/RE/ferry Material Icons (Apache-2.0); new dep `react-native-svg`; checked on the iPhone (user, 2026-11-17) |
-
 | 9 | 9.0 Data exploration | done | Facts in DATA_MODEL §7 #34; ADR-0010 accepted (user, 2026-11-18) |
 | 9 | 9.1 Migration + queries | done | `0002_amenities` (toilets, fountains, generated geom + GiST); sqlc replace (COPY) and nearby with the 3-within-2-km fill; DATA_MODEL §3.7 |
 | 9 | 9.2 WFS import | done | `internal/amenities`: generic `Importer[R]`, SHA-256 skip, parse + mapping, sanity checks, one-transaction replace; `ImportLog` moved to `internal/platform/importlog`; fixtures `backend/testdata/amenities/` |
@@ -76,10 +75,17 @@
 | 9 | 9.4 API + providers | done | `ToiletsLayer`, `FountainsLayer` in OpenAPI; `ToiletsProvider`, `FountainsProvider` (version + rows in one REPEATABLE READ tx); registered with transit; contract + ETag tests |
 | 9 | 9.5 Mobile layers | done | `toiletsLayer`, `fountainsLayer`: own icons, greyed when not usable now, below transit; sheets; "WC" / "Water" switches (registry `toggle`); one request for all layers; checked on the iPhone (user, 2026-11-18) |
 | 9 | 9.6 Docs | done | README: status, layers, architecture diagram, ADR table (links fixed, 0009 corrected, 0010 added), data licences |
-| 10 | 10.0 Spike on the iPhone | todo | |
+| 10 | 10.0 Spike on the iPhone | done | Dev "look" panel: all six iOS map types switch on the phone; UI 120 / JS 60 fps. Snow prototype built (Reanimated and Skia), tried and removed; panel without snow checked on the iPhone (user, 2026-12-17) |
 | 10 | 10.1 Map style switch | todo | |
-| 10 | 10.2 Snow overlay | todo | |
+| 10 | 10.2 Snow overlay | dropped | User decision 2026-12-17 after trying the prototype |
 | 10 | 10.3 Docs | todo | |
+| 11 | 11.0 Data exploration | todo | |
+| 11 | 11.1 Vehicle path builder | todo | |
+| 11 | 11.2 API + provider | todo | |
+| 11 | 11.3 Mobile spike + core | todo | |
+| 11 | 11.4 Mobile vehicles layer | todo | |
+| 11 | 11.5 Real paths from shapes | todo | |
+| 11 | 11.6 Docs | todo | |
 
 Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the next phase when it becomes active.
 
@@ -112,10 +118,12 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | 2026-11-17 | Marker rows: the soonest next departures are shown, not the first ones in mode order (replaces the 7.7 rule "keep which directions are shown"); combined stop sections unchanged — user report and decision | — (PLAN 7.7) |
 | 2026-11-17 | Android device checks postponed until the app is further along; deployment postponed; app name `punktchen` (replaces the working name punktchen everywhere) — user decisions | — |
 | 2026-11-10 | **No additional realtime source for BVG U-Bahn/tram** (task 4.0). VBB's feed has a real delay for ~85 % of the trips running at any measured time: U-Bahn 100 % in the daytime (80 % at midnight), tram 87–92 %, bus 85–89 %. The earlier "U-Bahn 1.7 %" was the mix of TripUpdates, not coverage. The rest stays on the schedule (`source=scheduled`), which the app already shows differently | DATA_MODEL §7 #19, ARCHITECTURE §3.3 |
-
 | 2026-11-18 | Phase 9 (toilets + drinking fountains from Berlin open data) added and runs before Phase 8; nextbike undecided; elevator status too detailed for now; other Berlin datasets (bike parking, playgrounds, chargers, trees, Wi-Fi, bathing spots) not now — user decisions after the open-data research | ADR-0010 |
 | 2026-11-18 | Sparse layers: features within the radius, filled up to the nearest 3 within 2 km; event-only toilets shown with a note; fountains out of season or out of service shown greyed with the reason — user decisions | ADR-0010 |
 | 2026-11-19 | Phase 10 (satellite 3D + snow) added: Apple flyover / Google satellite via `mapType`, snow as a screen-space layer above the map; no new data source, no backend change. Weather-driven snow and our own Berlin imagery/3D stay under "Later" — user decision | — (no architecture change) |
+| 2026-12-17 | Phase 10 paused (10.1, 10.3 open), its branch merged; Phase 11 active — user decision | — |
+| 2026-12-17 | Phase 11 (approaching vehicles, estimated positions) added; ADR-0011 accepted: 1 km vehicle area, timetable-only vehicles dimmed, U-Bahn drawn normally — user decisions | ADR-0011 |
+| 2026-12-17 | Snow effect dropped (10.2 and the weather-driven snow under "Later"): the user did not like how it looked on the phone. Map type switching stays; for now as the dev panel, so the user can switch freely | — |
 
 ## Open questions
 
@@ -135,6 +143,21 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-17 — vehicle positions research, Phase 11 drafted
+- Research (user question: show live vehicles approaching the nearby stops): VBB still publishes no VehiclePositions (feed page, MobilityData, Transitland; DATA_MODEL §7 #16); the HAFAS "radar" of the transport.rest wrappers is unofficial. Positions can be estimated from the snapshot's predicted stop times, animated on the device from timed paths.
+- Done: ADR-0011 (proposed), Phase 11 in PLAN.md (11.0–11.6). VBB's GTFS-RT terms changed on 2026-12-14 (limit per IPv6 /64, uncompressed 2/min) → DATA_MODEL §7 #35; our poller is unaffected.
+- User accepted ADR-0011 (1 km area, timetable-only vehicles dimmed, U-Bahn normal) and asked to merge `feature/map-look` into master now and start Phase 11 on a new branch; 10.1 and 10.3 stay open.
+- Next: 11.0.
+
+### 2026-12-17 — task 10.0 (spike)
+- Done: dev-only "Dev: look" panel on the map (below "Dev: place"): map type Std / Muted / Sat / Hyb / SatFly / HybFly (`mapType` on `MapView`), with an FPS meter (UI and JS thread, logged as `[look] …` to Metro every 5 s). "Brandenburger Tor" added to the dev place picker for the flyover check.
+- Snow prototype: flakes as a pure function of time (seeded), drawn with Reanimated (one view per flake) and with Skia (one canvas), 150–1200 flakes. Tried on the iPhone (user): it worked, with a short dip in the frame rate only when switching it on or off, but the user did not like the look → removed with its code and the Skia dependency; 10.2 dropped.
+- Measured on the iPhone (user): UI 120 fps, JS 60 fps across the map types.
+- Tests: typecheck, lint, Vitest + Jest pass; iOS bundle exports.
+- New deps: none (`@shopify/react-native-skia` was added for the comparison and removed again).
+- iPhone check without snow (user): map types switch, no issues.
+- Next: 10.1.
 
 ### 2026-11-19 — map look research, Phase 10 drafted
 - Research (user question: snow on the 3D map, real imagery in 3D): Apple Maps / react-native-maps give no access to the 3D scene, so effects can only be a screen-space layer above the map. Apple's `satelliteFlyover` / `hybridFlyover` already show a photographic 3D Berlin (iOS only). Free Berlin sources: Geoportal DOP20 orthophotos (WMS/Atom, mostly dl-de/zero-2.0), LoD2 buildings (dl-de/zero-2.0), textured Berlin 3D mesh (OBJ, Business Location Center). MapLibre Native has no 3D terrain yet; Google Photorealistic 3D Tiles cost money past 1,000 requests/month and have no native RN path.
