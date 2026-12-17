@@ -5,7 +5,7 @@
 ## Current status
 
 - **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.0 data exploration
+- **Next task:** 11.1 vehicle path builder
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -79,7 +79,7 @@
 | 10 | 10.1 Map style switch | todo | |
 | 10 | 10.2 Snow overlay | dropped | User decision 2026-12-17 after trying the prototype |
 | 10 | 10.3 Docs | todo | |
-| 11 | 11.0 Data exploration | todo | |
+| 11 | 11.0 Data exploration | done | DATA_MODEL §7 #36–#39: 15,509 shapes / 6 M points, no `shape_dist_traveled` (sequential projection); scheduled dwell only on S-Bahn/regional; realtime in whole minutes, held vehicles visible as pushed departures; dwell model in PLAN 11.1 |
 | 11 | 11.1 Vehicle path builder | todo | |
 | 11 | 11.2 API + provider | todo | |
 | 11 | 11.3 Mobile spike + core | todo | |
@@ -143,6 +143,15 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-17 — task 11.0
+- Done: data exploration for ADR-0011 on the current static zip (downloaded 2026-12-17) and 12 live GTFS-RT samples (Thursday 22:27–22:32 Berlin, 30 s apart so that with the Compose poller we stayed under 7/min). Facts DATA_MODEL §7 #36–#39.
+- Findings: no `shape_dist_traveled` anywhere → stop positions on shapes by sequential projection (nearest-point runs backwards on the ring and on bus loops); poles lie ≤ 2 m (median) from their shape. Scheduled dwell exists for S-Bahn (97 %, median 30 s; Treptower Park, Westkreuz, Ostkreuz longer) and regional, almost never for bus/tram/U-Bahn. Realtime times are whole minutes (S-Bahn's 30 s dwell is often rounded away); a held vehicle appears as its departure pushed later in 60 s steps (e.g. tram at Friedrichstr. +2 min).
+- Decided (user discussion + data): dwell model in PLAN 11.1 (predicted dwell when present, else an assumed per-mode dwell before the departure time).
+- Also fixed: DATA_MODEL §7 #34 was split over two lines (a line break inside the opening hours example), which my #35 row had landed in between; joined.
+- Tests: none (exploration); one-off probes deleted (Go test in `transit/realtime`, Python script in the scratchpad).
+- New deps: none.
+- Next: 11.1.
 
 ### 2026-12-17 — vehicle positions research, Phase 11 drafted
 - Research (user question: show live vehicles approaching the nearby stops): VBB still publishes no VehiclePositions (feed page, MobilityData, Transitland; DATA_MODEL §7 #16); the HAFAS "radar" of the transport.rest wrappers is unofficial. Positions can be estimated from the snapshot's predicted stop times, animated on the device from timed paths.
