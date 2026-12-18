@@ -69,6 +69,45 @@ export interface PositionOptions {
   rampMs?: number;
 }
 
+// The worklet helpers come before positionAt: the worklets Babel plugin
+// turns these function declarations into constants (no hoisting), and a
+// worklet captures what it calls when it is defined.
+
+/**
+ * Share of the leg covered after share u of its time, with a trapezoid speed
+ * profile: constant acceleration for rampMs (at most a quarter of the leg),
+ * constant speed, the same deceleration. Same start and end as linear, so
+ * the arrival times stay exactly the backend's.
+ */
+export function travelled(u: number, legMs: number, rampMs: number): number {
+  'worklet';
+  const x = Math.min(1, Math.max(0, u));
+  const r = legMs > 0 ? Math.min(rampMs / legMs, 0.25) : 0;
+  if (r === 0) {
+    return x;
+  }
+  const v = 1 / (1 - r); // peak speed, in legs per leg time
+  if (x < r) {
+    return (v * x * x) / (2 * r);
+  }
+  if (x > 1 - r) {
+    return 1 - (v * (1 - x) * (1 - x)) / (2 * r);
+  }
+  return v * (r / 2 + (x - r));
+}
+
+/** Compass bearing from a to b in degrees [0, 360); flat earth at city scale. */
+export function bearing(a: LatLng, b: LatLng): number {
+  'worklet';
+  const dy = b.lat - a.lat;
+  const dx = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
+  if (dx === 0 && dy === 0) {
+    return 0;
+  }
+  const deg = (Math.atan2(dx, dy) * 180) / Math.PI;
+  return deg < 0 ? deg + 360 : deg;
+}
+
 /** The state of a vehicle on a parsed path at time t (epoch ms). */
 export function positionAt(
   path: readonly TimedStop[],
@@ -112,39 +151,4 @@ export function positionAt(
     lng: stop.lng + (next.lng - stop.lng) * progress,
     heading: bearing(stop, next),
   };
-}
-
-/**
- * Share of the leg covered after share u of its time, with a trapezoid speed
- * profile: constant acceleration for rampMs (at most a quarter of the leg),
- * constant speed, the same deceleration. Same start and end as linear, so
- * the arrival times stay exactly the backend's.
- */
-export function travelled(u: number, legMs: number, rampMs: number): number {
-  'worklet';
-  const x = Math.min(1, Math.max(0, u));
-  const r = legMs > 0 ? Math.min(rampMs / legMs, 0.25) : 0;
-  if (r === 0) {
-    return x;
-  }
-  const v = 1 / (1 - r); // peak speed, in legs per leg time
-  if (x < r) {
-    return (v * x * x) / (2 * r);
-  }
-  if (x > 1 - r) {
-    return 1 - (v * (1 - x) * (1 - x)) / (2 * r);
-  }
-  return v * (r / 2 + (x - r));
-}
-
-/** Compass bearing from a to b in degrees [0, 360); flat earth at city scale. */
-export function bearing(a: LatLng, b: LatLng): number {
-  'worklet';
-  const dy = b.lat - a.lat;
-  const dx = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
-  if (dx === 0 && dy === 0) {
-    return 0;
-  }
-  const deg = (Math.atan2(dx, dy) * 180) / Math.PI;
-  return deg < 0 ? deg + 360 : deg;
 }
