@@ -125,6 +125,13 @@ func (im *Importer[R]) Empty(ctx context.Context) (bool, error) {
 	return n == 0, err
 }
 
+// LastCheck is when the dataset was last confirmed current (imported or
+// unchanged), nil when never; the scheduler catches up when it is over a day
+// old.
+func (im *Importer[R]) LastCheck(ctx context.Context) (*time.Time, error) {
+	return im.il.LastCheck(ctx, im.ds.Source)
+}
+
 // Result of one Run.
 type Result struct {
 	ImportID int64
