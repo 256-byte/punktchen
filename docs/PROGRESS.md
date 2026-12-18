@@ -5,7 +5,7 @@
 ## Current status
 
 - **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.3 mobile spike + core
+- **Next task:** 11.4 mobile `vehicles` layer
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -82,7 +82,7 @@
 | 11 | 11.0 Data exploration | done | DATA_MODEL §7 #36–#39: 15,509 shapes / 6 M points, no `shape_dist_traveled` (sequential projection); scheduled dwell only on S-Bahn/regional; realtime in whole minutes, held vehicles visible as pushed departures; dwell model in PLAN 11.1 |
 | 11 | 11.1 Vehicle path builder | done | `transit/vehicles.Build` (pure); snapshot now carries arrivals, last stops and a trip index; Wedding golden: 72 poles in 1 km, 17 vehicles (15 realtime) at Monday 00:00 |
 | 11 | 11.2 API + provider | done | `VehiclesLayer` in OpenAPI 0.2.0 (compatible); `transit.VehiclesProvider` registered; contract + golden tests; live size Alexanderplatz 40 vehicles 4.2 KB gzip, paths not trimmed |
-| 11 | 11.3 Mobile spike + core | in progress | core `src/core/vehicles.ts` done; spike: `AnimRegion` smoothest, Reanimated crashes natively; frame rates still to record |
+| 11 | 11.3 Mobile spike + core | done | `src/core/vehicles.ts`; renderer: `AnimatedRegion` (UI ~120 / JS ~60 fps at Alexanderplatz, no stutter); Reanimated crashes natively |
 | 11 | 11.4 Mobile vehicles layer | todo | |
 | 11 | 11.5 Real paths from shapes | todo | |
 | 11 | 11.6 Docs | todo | |
@@ -145,12 +145,14 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Next:
 -->
 
-### 2026-12-18 — task 11.3 (part 1: core + spike)
+### 2026-12-18 — task 11.3
 - Done: `src/core/vehicles.ts`: `parsePath` (API path → epoch ms, null if a time does not parse or runs backwards), `positionAt(path, t)` → `before` / `at` (stop index, heading to the next stop) / `moving` (leg, progress, position, heading) / `after`, following the contract (gone at the last `arrive`; a single-stop path waits until its `depart`). Legs use a trapezoid speed profile (15 s speed-up and slow-down, at most a quarter of the leg) so arrival times stay exact; `bearing` for the marker direction. The three functions carry a `'worklet'` directive so Reanimated can run them on the UI thread (checked in an iOS dev bundle; inert in Vitest).
 - Spike (dev builds only, "Dev: look" panel → Vehicles): the vehicles around the map centre from `/v1/nearby?layers=vehicles` (own request every 15 s), drawn as `State 1 Hz` / `State 5 Hz` (React state, new coordinate prop per tick), `AnimRegion` (react-native-maps `AnimatedRegion`, a 1 s JS timing animation per vehicle), `Reanimated` (`positionAt` per frame on the UI thread into `animatedProps.coordinate`). The FPS meter's label carries the technique, so Metro logs `[look] standard reanimated: ui=… js=…`.
 - Tests: Vitest `vehicles.test.ts` (13 cases: parse/reject, before/after, dwell, moving, ramps, single stop, zero-time legs, last stop with dwell, speed profile monotone, bearings), 100 % lines; mobile typecheck, lint, Vitest + Jest pass.
 - First run on the iPhone (Expo Go, user, 2026-12-18): `State 1 Hz`, `State 5 Hz` and `AnimRegion` draw correctly; `AnimRegion` looks the most fluid and natural. `Reanimated` closes the app at once without a JS error (a native crash: `animatedProps.coordinate` on react-native-maps' `Marker`; no device log on the Windows dev machine). Removed from the spike together with the `'worklet'` directives in the core; on the way it showed that the worklets Babel plugin turns worklet function declarations into unhoisted constants, so a worklet must not call one declared further down (fixed, then moot).
-- Open: frame rates (Metro `[look]` lines) of `State 5 Hz` and `AnimRegion` at Alexanderplatz, still and panning; then the choice is recorded and 11.3 is done.
+- Measured (user, iPhone, Expo Go, Alexanderplatz, Friday 2026-12-18): with `AnimRegion` the meter settles at about UI 120 / JS 60 fps after panning around; the numbers move while the map moves, no visible stutter. Caveat: most S-Bahn lines were not running that day (buses and trams only), so fewer vehicles than the usual ~40.
+- Chosen: `AnimRegion` (react-native-maps `AnimatedRegion` + `Marker.Animated`, one 1 s JS timing animation per vehicle toward where `positionAt` puts it 1 s later). No new dependency. Re-check the JS rate in 11.4 with a full S-Bahn service.
+- Next: 11.4.
 - New deps: none.
 
 ### 2026-12-18 — fix: catch up stale imports (outside Phase 11, user-approved)
