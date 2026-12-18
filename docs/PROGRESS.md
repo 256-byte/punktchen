@@ -132,7 +132,7 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | # | Question | Owner | Needed by |
 |---|---|---|---|
 | 1 | Server for deployment | user | later (postponed by the user, 2026-11-17) |
-| 2 | Alert sources: format/terms of VBB Verkehrsmeldungen. **Researched 2026-11-17** (DATA_MODEL §7 #33): VBB HAFAS API `himsearch`, key from api@vbb.de, live messages only from 2026-11-30. Applying for an `accessId` is on hold (user decision 2026-11-18). When resumed: apply, then check real messages after 2026-11-30 (volume, categories, IDs, licence) before the Phase 8 ADR | user (apply), Claude Code (check) | Phase 8 |
+| 2 | Alert sources: format/terms of VBB Verkehrsmeldungen. **Researched 2026-11-17** (DATA_MODEL §7 #33): VBB HAFAS API `himsearch`, key from api@vbb.de. **Rechecked 2026-12-18:** API switch done, real messages live since 2026-11-30, published per-key limits, fees and licence still not stated. The user is sending the demo-access e-mail (asks about fees, tier and licence). Next: with the demo key, check real messages (volume, categories, IDs, licence) before the Phase 8 ADR | user (apply), Claude Code (check) | Phase 8 |
 | 4 | ETag from a cell's content instead of the snapshot version? With live realtime only 0.6 % of revalidations are 304s (the version changes with every feed, ~14 s); with a paused feed 50 % (task 5.5). Costs a hash per build; needs an ADR (changes ADR-0006's "ETag derived from the key") | user | before production |
 
 ## Session log
@@ -145,6 +145,11 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-18 — alert source recheck (Phase 8 preparation, open question #2)
+- Done: docs only, no code. Rechecked VBB's API pages; DATA_MODEL §7 #33 (c)(d) and §10 updated: the switch to `vbb.hafas.cloud` (dialect 2.53) is done, `himsearch` has real messages, access tiers and per-hour limits are published (`himsearch` 12 / 30 / 60 per hour), the key must stay on the server, VBB must be named as source. Fees and the data licence are still not stated.
+- Not done: no key yet. The user sends the demo-access e-mail to api@vbb.de (drafted in German, asks about fees, tier and licence).
+- Next: once the demo key arrives, inspect real messages, then the Phase 8 ADR.
 
 ### 2026-12-18 — task 11.6, Phase 11 done
 - Done: README (vehicles in the intro and status, "vehicles without GPS" design point, Mermaid diagram, ADR-0011 row, vehicle numbers under Performance); ARCHITECTURE §2 overview, §3.1 import step with shapes, §4.5 moving-marker rules. The GIF of moving vehicles is left out for now (user decision; they may record one later).
