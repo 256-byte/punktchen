@@ -23,13 +23,15 @@ VBB GTFS-RT   ───► │ transit/realtime ── TripUpdates (every 15 s, 
                    │                                      Snapshot (immutable, atomic.Pointer)      │
                    │                                                         │                      │
                    │ layer registry ── transit Provider ─────────────────────┘                      │
+                   │                └─ vehicles Provider (same snapshot + shapes)                   │
                    │        │                                                                       │
                    │ api: /v1/nearby ── cell cache (geohash + snapshot version) ── ETag / 304       │
                    └────────┼──────────────────────────────────────────────────────────────────────┘
                             │ HTTPS/JSON (OpenAPI contract)
                    ┌────────▼─────────┐
                    │  Mobile (Expo)   │  TanStack Query + persisted cache, local countdown,
-                   │                  │  layer registry → markers + detail sheets on the map
+                   │                  │  layer registry → markers + detail sheets on the map,
+                   │                  │  vehicles moved along their timed paths by the clock
                    └──────────────────┘
 ```
 
@@ -48,7 +50,7 @@ All backend parts live in **one binary** (modular monolith, ADR-0002). Package b
 - **Import (ADR-0004):**
   1. Stream zip → CSV readers (no full extraction to RAM).
   2. Load into schema `gtfs_staging` using `pgx.CopyFrom`.
-  3. Create indexes, run derived-table SQL (see DATA_MODEL §3).
+  3. Create indexes, run derived-table SQL (see DATA_MODEL §3; since task 11.5 also the simplified route lines `gtfs.shapes` from the optional `shapes.txt`, whose 6 M raw points are emptied afterwards, §3.8).
   4. Apply scope filter (Berlin bbox, config) by flagging `stops.in_scope` — rows are kept, filtering happens in queries/derived tables.
   5. Sanity checks (`static.check`, all run, all problems reported together): in-scope poles and stop_times above floors (VBB defaults 5,000 / 1,000,000) and not more than 50 % below the last successful import; no dangling `trip_id` / `stop_id` / `route_id`; every trip has a running service and stop times; served poles have coordinates; every stop time has a departure; the feed has service in `[today, today + 7]`. Fail → keep old data, attempt `failed` with the list; `gtfs_staging` stays for inspection until the next load drops it.
   6. Swap, one transaction with `lock_timeout` 10 s: `gtfs` → `gtfs_old`, `gtfs_staging` → `gtfs`; commit (~20 ms); then drop `gtfs_old` in its own transaction (`lock_timeout` 60 s; on timeout the next swap drops it).
@@ -298,6 +300,8 @@ Design tokens and light/dark mode (task 7.1, `src/ui/tokens.ts`, `src/ui/theme.t
   - Switch (user request 2026-11-10): a "Combine" button below the 3D toggle (`CombineStopsToggle` in `MapScreen`, `accessibilityRole="switch"`) turns combined stops on and off; on by default (`COMBINE_STOPS_DEFAULT`), not saved across app starts. Off draws street zoom exactly as before 7.8 (every pole alone at the closest zoom, flat merged rows at 15 / 28 m). The map screen hands it to the layers as `MapViewOptions` (third argument of `MapLayer.select`, §4.4); the transit layer passes it to `clusterStations(…, { combineStops })`. At `compact` zoom (overview), headsigns and countdowns hide, leaving the station name and up to 4 unique running `LineBadge`s (`compactLines`).
 
 - Markers never overlap (task 7.9, `src/core/labelLayout.ts`, `src/ui/useMarkerLayout.ts`). After every camera move (`onRegionChangeComplete`), and when the markers or their measured sizes change, the map screen asks the map where each marker's point is on the screen (`pointForCoordinate`: the map's own projection, so pitch and rotation are right), and `layoutLabels` places the bubbles one by one in the order the layers return them (transit: nearest station first; the first never moves). A bubble that overlaps one already placed moves to the nearest free position: distances of 12, 24, … points up to 260, sideways first at equal distance, then up/down, then diagonals; with no free place within 260 points it stays. Moved bubbles are turned back into coordinates (`coordinateForPoint`) and drawn there (`displayAt`). No line or dot back to the stop (tried, then removed — user decision 2026-11-10 after the iPhone check: zooming in puts each bubble back on its stop anyway). Zooming in spreads the points, so bubbles return to their stops by themselves; a pan moves all points alike and gives the same layout, so nothing re-renders (results within 0.2 m are kept). Bubble sizes come from the markers (`onSize` from the bubble's `onLayout`; 0 × 0 when a marker draws nothing, so it takes no room); 170 × 90 is assumed until a marker has reported. Apple Maps ignores a marker's `anchor` and centres the bubble on its point, Google Maps puts the bottom centre on it (`MARKER_ANCHOR` by platform). Layout runs only when a gesture ends (40 ms debounce): during a pinch bubbles can overlap for a moment. All zoom levels; independent of the "Combine" switch.
+
+- Moving markers (Phase 11, vehicles; renderer chosen in task 11.3 by measuring three variants on the iPhone): one `AnimatedRegion` per vehicle on `Marker.Animated`, stepped by the app's 1 s clock instead of timers of their own; vehicle markers never re-render to move (`useNow` only switches them on and off) and keep `tracksViewChanges` false. Only vehicles in the viewport (+25 % per side) are animated; the rest jump once a second (each animation runs on the JS thread at frame rate: ~40 animated vehicles at Alexanderplatz held JS at 20–24 fps, user check 2026-12-18). Moving markers take no part in the overlap layout (`moving` in the registry, §4.4). A Reanimated variant crashed natively in Expo Go and was dropped (task 11.3).
 
 ### 4.6 Tooling and tests
 
