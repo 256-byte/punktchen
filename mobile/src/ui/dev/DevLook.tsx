@@ -5,7 +5,7 @@ import type { MapType } from 'react-native-maps';
 import { hapticSelection } from '@/lib/haptics';
 
 import { themedStyles } from '../theme';
-import { MAP_TYPES } from './look';
+import { MAP_TYPES, VEHICLE_TECHNIQUES, type VehicleTechnique } from './look';
 
 // Loaded only when used: Jest and the normal map never load the meter's
 // Reanimated frame callback.
@@ -18,13 +18,19 @@ const DevFpsMeter = lazy(() => import('./DevFpsMeter'));
 export function DevLookPanel({
   mapType,
   onChange,
+  vehicles,
+  onVehicles,
 }: {
   mapType: MapType;
   onChange: (mapType: MapType) => void;
+  /** Task 11.3 vehicle renderer spike. */
+  vehicles: VehicleTechnique;
+  onVehicles: (technique: VehicleTechnique) => void;
 }) {
   const [open, setOpen] = useState(false);
   const styles = useStyles();
-  const measuring = open || mapType !== 'standard';
+  const measuring = open || mapType !== 'standard' || vehicles !== 'off';
+  const label = vehicles === 'off' ? mapType : `${mapType} ${vehicles}`;
 
   return (
     <View style={styles.container}>
@@ -37,7 +43,7 @@ export function DevLookPanel({
         <Text style={styles.toggleLabel}>Dev: look</Text>
         {measuring ? (
           <Suspense fallback={null}>
-            <DevFpsMeter label={mapType} style={styles.fps} />
+            <DevFpsMeter label={label} style={styles.fps} />
           </Suspense>
         ) : null}
       </Pressable>
@@ -53,6 +59,20 @@ export function DevLookPanel({
                 onPress={() => {
                   hapticSelection();
                   onChange(m.value);
+                }}
+              />
+            ))}
+          </View>
+          <Text style={styles.rowLabel}>Vehicles</Text>
+          <View style={styles.chips}>
+            {VEHICLE_TECHNIQUES.map((v) => (
+              <Chip
+                key={v.value}
+                label={v.label}
+                on={vehicles === v.value}
+                onPress={() => {
+                  hapticSelection();
+                  onVehicles(v.value);
                 }}
               />
             ))}

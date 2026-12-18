@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import BottomSheet from '@gorhom/bottom-sheet';
 import MapView, { type MapType } from 'react-native-maps';
@@ -23,11 +23,14 @@ import { locationStore, type LocationStore } from '@/state/location';
 import { MapAttribution } from './Attribution';
 import { BackendStatus } from './BackendStatus';
 import { DevLookPanel } from './dev/DevLook';
-import { DEFAULT_MAP_TYPE } from './dev/look';
+import { DEFAULT_MAP_TYPE, type VehicleTechnique } from './dev/look';
 import { DevPlacePicker } from './DevPlacePicker';
 import { StatusBanner } from './StatusBanner';
 import { themedStyles, useTheme } from './theme';
 import { type Displaced, useMarkerLayout } from './useMarkerLayout';
+
+// Task 11.3 spike, loaded only when switched on in the dev panel.
+const DevVehicleMarkers = lazy(() => import('./dev/DevVehicles'));
 
 /** The map opens showing this radius around the user (the /v1/nearby default). */
 export const START_RADIUS_M = 500;
@@ -73,6 +76,7 @@ export function MapScreen({
   const [hidden, setHidden] = useState<ReadonlySet<LayerId>>(() => new Set());
   // Task 10.0: map type from the dev panel.
   const [mapType, setMapType] = useState<MapType>(DEFAULT_MAP_TYPE);
+  const [vehicleSpike, setVehicleSpike] = useState<VehicleTechnique>('off');
   const pitchedRef = useRef(false);
   const deltaRef = useRef(initialRegion.latitudeDelta);
   const following = useRef(true);
@@ -223,6 +227,11 @@ export function MapScreen({
           onSelect={selectFeature}
           onSize={reportSize}
         />
+        {devTools && client !== null && vehicleSpike !== 'off' ? (
+          <Suspense fallback={null}>
+            <DevVehicleMarkers client={client} center={center} technique={vehicleSpike} />
+          </Suspense>
+        ) : null}
       </MapView>
       <MapAttribution lines={nearby.data?.response.meta.attribution ?? []} />
       <PitchToggle pitched={pitched} onToggle={togglePitch} />
@@ -238,7 +247,14 @@ export function MapScreen({
             onToggle={() => toggleLayer(layer.id)}
           />
         ))}
-      {devTools ? <DevLookPanel mapType={mapType} onChange={setMapType} /> : null}
+      {devTools ? (
+        <DevLookPanel
+          mapType={mapType}
+          onChange={setMapType}
+          vehicles={vehicleSpike}
+          onVehicles={setVehicleSpike}
+        />
+      ) : null}
       {devTools ? <DevPlacePicker store={store} /> : null}
       {client === null ? (
         <View style={styles.status}>
