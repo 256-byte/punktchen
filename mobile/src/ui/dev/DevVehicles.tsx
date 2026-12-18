@@ -1,11 +1,6 @@
 import { type ComponentType, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Animated as RNAnimated, Text, View } from 'react-native';
 import { AnimatedRegion, Marker, MarkerAnimated, type MapMarkerProps } from 'react-native-maps';
-import Reanimated, {
-  useAnimatedProps,
-  useFrameCallback,
-  useSharedValue,
-} from 'react-native-reanimated';
 
 import type { ApiClient } from '@/api/client';
 import type { components } from '@/api/schema.gen';
@@ -69,8 +64,6 @@ export default function DevVehicleMarkers({
       return <TickMarkers vehicles={shown} hz={technique === 'tick1' ? 1 : 5} />;
     case 'animated':
       return shown.map((v) => <AnimatedRegionMarker key={v.id} vehicle={v} />);
-    case 'reanimated':
-      return shown.map((v) => <ReanimatedMarker key={v.id} vehicle={v} />);
   }
 }
 
@@ -142,39 +135,6 @@ function AnimatedRegionMarker({ vehicle }: { vehicle: ShownVehicle }) {
     <RegionMarker coordinate={region} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
       <Dot vehicle={vehicle} />
     </RegionMarker>
-  );
-}
-
-const ReanimatedMapMarker = Reanimated.createAnimatedComponent(Marker);
-
-/** Position computed on the UI thread every frame (core positionAt as a worklet). */
-function ReanimatedMarker({ vehicle }: { vehicle: ShownVehicle }) {
-  const path = useSharedValue(vehicle.path);
-  useEffect(() => {
-    path.value = vehicle.path;
-  }, [path, vehicle.path]);
-  const first = vehicle.start;
-  const lat = useSharedValue(first.lat);
-  const lng = useSharedValue(first.lng);
-  useFrameCallback(() => {
-    const s = positionAt(path.value, Date.now());
-    if (s.kind === 'at' || s.kind === 'moving') {
-      lat.value = s.lat;
-      lng.value = s.lng;
-    }
-  });
-  const animatedProps = useAnimatedProps(() => ({
-    coordinate: { latitude: lat.value, longitude: lng.value },
-  }));
-  return (
-    <ReanimatedMapMarker
-      coordinate={{ latitude: first.lat, longitude: first.lng }}
-      animatedProps={animatedProps}
-      anchor={{ x: 0.5, y: 0.5 }}
-      tracksViewChanges={false}
-    >
-      <Dot vehicle={vehicle} />
-    </ReanimatedMapMarker>
   );
 }
 

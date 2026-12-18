@@ -3,8 +3,6 @@
 // absolute arrive/depart times, DATA_MODEL §5.2 `layers.vehicles`); the
 // device evaluates it every frame, so this stays cheap and allocation-light.
 // Pure TypeScript: no React / React Native imports (CLAUDE.md rule 10).
-// The 'worklet' directives let Reanimated run positionAt on the UI thread;
-// elsewhere they are plain strings.
 
 import type { components } from '../api/schema.gen';
 
@@ -69,10 +67,6 @@ export interface PositionOptions {
   rampMs?: number;
 }
 
-// The worklet helpers come before positionAt: the worklets Babel plugin
-// turns these function declarations into constants (no hoisting), and a
-// worklet captures what it calls when it is defined.
-
 /**
  * Share of the leg covered after share u of its time, with a trapezoid speed
  * profile: constant acceleration for rampMs (at most a quarter of the leg),
@@ -80,7 +74,6 @@ export interface PositionOptions {
  * the arrival times stay exactly the backend's.
  */
 export function travelled(u: number, legMs: number, rampMs: number): number {
-  'worklet';
   const x = Math.min(1, Math.max(0, u));
   const r = legMs > 0 ? Math.min(rampMs / legMs, 0.25) : 0;
   if (r === 0) {
@@ -98,7 +91,6 @@ export function travelled(u: number, legMs: number, rampMs: number): number {
 
 /** Compass bearing from a to b in degrees [0, 360); flat earth at city scale. */
 export function bearing(a: LatLng, b: LatLng): number {
-  'worklet';
   const dy = b.lat - a.lat;
   const dx = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
   if (dx === 0 && dy === 0) {
@@ -114,7 +106,6 @@ export function positionAt(
   t: number,
   { rampMs = DEFAULT_RAMP_MS }: PositionOptions = {},
 ): VehicleState {
-  'worklet';
   const first = path[0];
   const last = path[path.length - 1];
   if (!first || !last || t < first.arrive) {
