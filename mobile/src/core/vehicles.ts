@@ -143,3 +143,67 @@ export function positionAt(
     heading: bearing(stop, next),
   };
 }
+
+/** How often the marker is moved on (the app's clock tick, task 11.4). */
+export const VEHICLE_STEP_MS = SECOND;
+
+/** A longer gap than this between steps (app in the background) jumps instead of gliding. */
+export const MAX_GLIDE_GAP_MS = 2.5 * SECOND;
+
+/** With Reduce Motion the marker moves in jumps this far apart, without animation. */
+export const REDUCED_MOTION_STEP_MS = 5 * SECOND;
+
+/**
+ * What a marker does on a clock step at `now` (the renderer chosen in task
+ * 11.3: one timing animation per vehicle):
+ * - `hide`: not on the map now;
+ * - `glide`: animate from where it is to `lat`/`lng` over `durationMs`
+ *   (where it will be one step later, so the motion has no pauses);
+ * - `jump`: put it there at once: first step, after a long gap (timers do
+ *   not run in the background), or Reduce Motion (positions every 5 s).
+ * `lastStep`: the time of the previous step, null for the first.
+ */
+export type VehicleStep =
+  { kind: 'hide' } | (LatLng & { kind: 'glide'; durationMs: number }) | (LatLng & { kind: 'jump' });
+
+export function vehicleStep(
+  path: readonly TimedStop[],
+  now: number,
+  lastStep: number | null,
+  reduceMotion: boolean,
+): VehicleStep {
+  const here = positionAt(path, now);
+  if (here.kind === 'before' || here.kind === 'after') {
+    return { kind: 'hide' };
+  }
+  if (reduceMotion) {
+    const shown = positionAt(path, now - (now % REDUCED_MOTION_STEP_MS));
+    const p = shown.kind === 'at' || shown.kind === 'moving' ? shown : here;
+    return { kind: 'jump', lat: p.lat, lng: p.lng };
+  }
+  if (lastStep === null || now - lastStep > MAX_GLIDE_GAP_MS || now < lastStep) {
+    return { kind: 'jump', lat: here.lat, lng: here.lng };
+  }
+  const ahead = positionAt(path, now + VEHICLE_STEP_MS);
+  const to = ahead.kind === 'at' || ahead.kind === 'moving' ? ahead : path[path.length - 1]!;
+  return { kind: 'glide', lat: to.lat, lng: to.lng, durationMs: VEHICLE_STEP_MS };
+}
+
+/** Whether the vehicle is on the map at `now`. */
+export function isOnMap(path: readonly TimedStop[], now: number): boolean {
+  const k = positionAt(path, now).kind;
+  return k === 'at' || k === 'moving';
+}
+
+/**
+ * Its direction for the arrow, rounded to 15° so the marker re-renders
+ * only when it turns visibly; null when it has none (single stop) or is not
+ * on the map.
+ */
+export function vehicleHeading(path: readonly TimedStop[], now: number): number | null {
+  const s = positionAt(path, now);
+  if ((s.kind !== 'at' && s.kind !== 'moving') || s.heading === null) {
+    return null;
+  }
+  return (Math.round(s.heading / 15) * 15) % 360;
+}

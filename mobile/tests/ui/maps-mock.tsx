@@ -70,4 +70,35 @@ function Marker({
   );
 }
 
-export const mapsMock = { __esModule: true, default: MapView, Marker };
+/**
+ * react-native-maps' AnimatedRegion (vehicles, task 11.4): records where it
+ * was put (`set`) or sent (`timing`), in `regionMoves`.
+ */
+export const regionMoves: { kind: 'set' | 'timing'; latitude: number; longitude: number }[] = [];
+
+class AnimatedRegion {
+  latitude: number;
+  longitude: number;
+  constructor(r: { latitude: number; longitude: number }) {
+    this.latitude = r.latitude;
+    this.longitude = r.longitude;
+  }
+  setValue(r: { latitude: number; longitude: number }) {
+    regionMoves.push({ kind: 'set', latitude: r.latitude, longitude: r.longitude });
+    this.latitude = r.latitude;
+    this.longitude = r.longitude;
+  }
+  timing(r: { latitude: number; longitude: number }) {
+    regionMoves.push({ kind: 'timing', latitude: r.latitude, longitude: r.longitude });
+    return { start: () => Object.assign(this, r), stop: () => {} };
+  }
+  stopAnimation() {}
+}
+
+export const mapsMock = {
+  __esModule: true,
+  default: MapView,
+  Marker,
+  MarkerAnimated: Marker,
+  AnimatedRegion,
+};

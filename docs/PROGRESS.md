@@ -83,7 +83,7 @@
 | 11 | 11.1 Vehicle path builder | done | `transit/vehicles.Build` (pure); snapshot now carries arrivals, last stops and a trip index; Wedding golden: 72 poles in 1 km, 17 vehicles (15 realtime) at Monday 00:00 |
 | 11 | 11.2 API + provider | done | `VehiclesLayer` in OpenAPI 0.2.0 (compatible); `transit.VehiclesProvider` registered; contract + golden tests; live size Alexanderplatz 40 vehicles 4.2 KB gzip, paths not trimmed |
 | 11 | 11.3 Mobile spike + core | done | `src/core/vehicles.ts`; renderer: `AnimatedRegion` (UI ~120 / JS ~60 fps at Alexanderplatz, no stutter); Reanimated crashes natively |
-| 11 | 11.4 Mobile vehicles layer | todo | |
+| 11 | 11.4 Mobile vehicles layer | in progress | layer, marker, switch, sheet, Reduce Motion, background pause; Jest + Vitest pass; iPhone check open |
 | 11 | 11.5 Real paths from shapes | todo | |
 | 11 | 11.6 Docs | todo | |
 
@@ -144,6 +144,12 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-18 — task 11.4 (code)
+- Done: `src/layers/vehicles` (ARCHITECTURE §4.4): `vehiclesLayer` with the "Vehicles" switch, `VehicleMarker` (AnimatedRegion on the 1 s app clock, hidden off its path, arrow toward the next stop, timetable-only pale + dashed rim, `zIndex` 2 below the departure bubbles, `TRANSIT_Z_INDEX` 2 → 3), `VehicleSheet` (line, headsign, live estimate / timetable only, "estimated, not GPS" note, attribution). Registry flag `moving`: such layers stay out of the overlap layout. Core: `vehicleStep` (glide one tick ahead / jump on first tick, after a gap > 2.5 s or with Reduce Motion at 5 s marks), `isOnMap`, `vehicleHeading` (15° steps). `useReduceMotion` follows the system setting live. The 11.3 dev spike (`DevVehicles`, panel row) is removed: the layer replaces it.
+- Tests: Vitest +5 (`vehicleStep`, `isOnMap`, `vehicleHeading`; core 100 %); Jest `vehicles-layer.test.tsx` (request includes vehicles, only vehicles on their path drawn, labels, moves forward with the clock, Reduce Motion only jumps, switch without a new request, sheet); maps mock got `AnimatedRegion` / `MarkerAnimated`. Typecheck, lint, all Vitest + Jest pass.
+- Open: iPhone check (PLAN 11.4): vehicles approach and pass the stops at Wedding and Alexanderplatz, smooth while panning, marker taps and the sheet, light/dark, Reduce Motion, background and back.
+- New deps: none.
 
 ### 2026-12-18 — task 11.3
 - Done: `src/core/vehicles.ts`: `parsePath` (API path → epoch ms, null if a time does not parse or runs backwards), `positionAt(path, t)` → `before` / `at` (stop index, heading to the next stop) / `moving` (leg, progress, position, heading) / `after`, following the contract (gone at the last `arrive`; a single-stop path waits until its `depart`). Legs use a trapezoid speed profile (15 s speed-up and slow-down, at most a quarter of the leg) so arrival times stay exact; `bearing` for the marker direction. The three functions carry a `'worklet'` directive so Reanimated can run them on the UI thread (checked in an iOS dev bundle; inert in Vitest).

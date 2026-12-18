@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import { MINUTE, SECOND } from './time';
-import { bearing, parsePath, positionAt, type TimedStop, travelled } from './vehicles';
+import {
+  bearing,
+  isOnMap,
+  parsePath,
+  positionAt,
+  type TimedStop,
+  travelled,
+  VEHICLE_STEP_MS,
+  vehicleHeading,
+  vehicleStep,
+} from './vehicles';
 
 const T0 = Date.parse('2026-12-17T23:20:00+01:00');
 const at = (s: number) => T0 + s * SECOND;
@@ -156,5 +166,51 @@ describe('bearing', () => {
     expect(bearing(C, B)).toBeCloseTo(180);
     expect(bearing(B, A)).toBeCloseTo(270);
     expect(bearing(A, A)).toBe(0);
+  });
+});
+
+describe('vehicleStep', () => {
+  it('hides a vehicle that is not on the path now', () => {
+    expect(vehicleStep(path, at(-5), null, false)).toEqual({ kind: 'hide' });
+    expect(vehicleStep(path, at(300), at(299), false)).toEqual({ kind: 'hide' });
+  });
+
+  it('jumps on the first step and after a long gap, glides one step ahead otherwise', () => {
+    expect(vehicleStep(path, at(30), null, false)).toEqual({ kind: 'jump', ...A });
+    expect(vehicleStep(path, at(90), at(80), false)).toMatchObject({ kind: 'jump' });
+    expect(vehicleStep(path, at(90), at(91), false)).toMatchObject({ kind: 'jump' }); // clock went back
+    const glide = vehicleStep(path, at(90), at(89), false);
+    const ahead = positionAt(path, at(91));
+    expect(glide).toMatchObject({ kind: 'glide', durationMs: VEHICLE_STEP_MS });
+    if (glide.kind !== 'glide' || ahead.kind !== 'moving') throw new Error('kinds');
+    expect(glide.lng).toBeCloseTo(ahead.lng, 9);
+  });
+
+  it('glides into the last stop instead of stopping short of it', () => {
+    expect(vehicleStep(path, at(269.5), at(268.5), false)).toMatchObject({ kind: 'glide', ...C });
+  });
+
+  it('with Reduce Motion jumps to where it was at the last 5 s mark', () => {
+    const s = vehicleStep(path, at(93), at(92), true);
+    const mark = positionAt(path, at(90));
+    if (s.kind !== 'jump' || mark.kind !== 'moving') throw new Error('kinds');
+    expect(s.lng).toBe(mark.lng);
+    // The 5 s mark before the path: it shows where it is now.
+    const p: TimedStop[] = [
+      { ...A, arrive: at(2), depart: at(10) },
+      { ...B, arrive: at(20), depart: at(20) },
+    ];
+    expect(vehicleStep(p, at(3), null, true)).toEqual({ kind: 'jump', ...A });
+  });
+});
+
+describe('isOnMap and vehicleHeading', () => {
+  it('follow the position', () => {
+    expect(isOnMap(path, at(-1))).toBe(false);
+    expect(isOnMap(path, at(10))).toBe(true);
+    expect(vehicleHeading(path, at(10))).toBe(90);
+    expect(vehicleHeading(path, at(200))).toBe(0);
+    expect(vehicleHeading(path, at(400))).toBeNull();
+    expect(vehicleHeading([{ ...A, arrive: at(0), depart: at(30) }], at(10))).toBeNull();
   });
 });
