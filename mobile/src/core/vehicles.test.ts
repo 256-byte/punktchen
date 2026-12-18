@@ -9,7 +9,6 @@ import {
   type TimedStop,
   travelled,
   VEHICLE_STEP_MS,
-  vehicleHeading,
   vehicleStep,
 } from './vehicles';
 
@@ -204,13 +203,9 @@ describe('vehicleStep', () => {
   });
 });
 
-describe('isOnMap and vehicleHeading', () => {
+describe('isOnMap', () => {
   it('follow the position', () => {
     expect(isOnMap(path, at(-1))).toBe(false);
     expect(isOnMap(path, at(10))).toBe(true);
-    expect(vehicleHeading(path, at(10))).toBe(90);
-    expect(vehicleHeading(path, at(200))).toBe(0);
-    expect(vehicleHeading(path, at(400))).toBeNull();
-    expect(vehicleHeading([{ ...A, arrive: at(0), depart: at(30) }], at(10))).toBeNull();
   });
 });

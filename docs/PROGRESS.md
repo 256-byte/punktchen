@@ -5,7 +5,7 @@
 ## Current status
 
 - **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.4 mobile `vehicles` layer
+- **Next task:** 11.5 shapes
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -83,7 +83,7 @@
 | 11 | 11.1 Vehicle path builder | done | `transit/vehicles.Build` (pure); snapshot now carries arrivals, last stops and a trip index; Wedding golden: 72 poles in 1 km, 17 vehicles (15 realtime) at Monday 00:00 |
 | 11 | 11.2 API + provider | done | `VehiclesLayer` in OpenAPI 0.2.0 (compatible); `transit.VehiclesProvider` registered; contract + golden tests; live size Alexanderplatz 40 vehicles 4.2 KB gzip, paths not trimmed |
 | 11 | 11.3 Mobile spike + core | done | `src/core/vehicles.ts`; renderer: `AnimatedRegion` (UI ~120 / JS ~60 fps at Alexanderplatz, no stutter); Reanimated crashes natively |
-| 11 | 11.4 Mobile vehicles layer | in progress | layer, marker, switch, sheet, Reduce Motion, background pause; Jest + Vitest pass; iPhone check open |
+| 11 | 11.4 Mobile vehicles layer | done | layer, marker, switch, sheet, Reduce Motion, background pause; iPhone checked by the user; vehicles above the bubbles, no arrow |
 | 11 | 11.5 Real paths from shapes | todo | |
 | 11 | 11.6 Docs | todo | |
 
@@ -124,6 +124,7 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | 2026-12-17 | Phase 10 paused (10.1, 10.3 open), its branch merged; Phase 11 active — user decision | — |
 | 2026-12-17 | Phase 11 (approaching vehicles, estimated positions) added; ADR-0011 accepted: 1 km vehicle area, timetable-only vehicles dimmed, U-Bahn drawn normally — user decisions | ADR-0011 |
 | 2026-12-18 | Exception to "stay in the current phase": catch-up fix for the GTFS and amenity schedulers (import at startup / after a wake-up when last confirmed > 24 h ago) in its own PR during Phase 11 — user-approved | — (ARCHITECTURE §3.1, §3.8) |
+| 2026-12-18 | Vehicle markers: no direction arrow (it turned with a rotated map and added little) and drawn above the departure bubbles (a vehicle waiting at its stop vanished under that stop's bubble). Reduce Motion jumps every 5 s are fine as they are. | user, after the iPhone check of 11.4 |
 | 2026-12-17 | Snow effect dropped (10.2 and the weather-driven snow under "Later"): the user did not like how it looked on the phone. Map type switching stays; for now as the dev panel, so the user can switch freely | — |
 
 ## Open questions
@@ -145,10 +146,11 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Next:
 -->
 
-### 2026-12-18 — task 11.4 (code)
+### 2026-12-18 — task 11.4
 - Done: `src/layers/vehicles` (ARCHITECTURE §4.4): `vehiclesLayer` with the "Vehicles" switch, `VehicleMarker` (AnimatedRegion on the 1 s app clock, hidden off its path, arrow toward the next stop, timetable-only pale + dashed rim, `zIndex` 2 below the departure bubbles, `TRANSIT_Z_INDEX` 2 → 3), `VehicleSheet` (line, headsign, live estimate / timetable only, "estimated, not GPS" note, attribution). Registry flag `moving`: such layers stay out of the overlap layout. Core: `vehicleStep` (glide one tick ahead / jump on first tick, after a gap > 2.5 s or with Reduce Motion at 5 s marks), `isOnMap`, `vehicleHeading` (15° steps). `useReduceMotion` follows the system setting live. The 11.3 dev spike (`DevVehicles`, panel row) is removed: the layer replaces it.
 - Tests: Vitest +5 (`vehicleStep`, `isOnMap`, `vehicleHeading`; core 100 %); Jest `vehicles-layer.test.tsx` (request includes vehicles, only vehicles on their path drawn, labels, moves forward with the clock, Reduce Motion only jumps, switch without a new request, sheet); maps mock got `AnimatedRegion` / `MarkerAnimated`. Typecheck, lint, all Vitest + Jest pass.
-- Open: iPhone check (PLAN 11.4): vehicles approach and pass the stops at Wedding and Alexanderplatz, smooth while panning, marker taps and the sheet, light/dark, Reduce Motion, background and back.
+- iPhone check (user, 2026-12-18): vehicles stop and wait at their stops; smooth while panning, no stutter; taps and sheet work; light/dark fine; Reduce Motion jumps without animation (fine for now); back from the background they jump to the right place. Changed after it: arrow removed (it turned with the rotated map; `vehicleHeading` gone), `VEHICLE_Z_INDEX` 3 above the bubbles (`TRANSIT_Z_INDEX` back to 2), since a vehicle waiting at its stop disappeared under that stop's bubble.
+- Next: 11.5 (paths still go in straight lines between stops).
 - New deps: none.
 
 ### 2026-12-18 — task 11.3

@@ -4,25 +4,21 @@ import { AnimatedRegion, type MapMarkerProps, MarkerAnimated } from 'react-nativ
 
 import type { components } from '@/api/schema.gen';
 import { badgeColor, textColorOn } from '@/core/directions';
-import {
-  isOnMap,
-  parsePath,
-  positionAt,
-  type TimedStop,
-  vehicleHeading,
-  vehicleStep,
-} from '@/core/vehicles';
+import { isOnMap, parsePath, positionAt, type TimedStop, vehicleStep } from '@/core/vehicles';
 import { useReduceMotion } from '@/lib/reduceMotion';
 import { type ClockStore, clockStore, useNow } from '@/state/clock';
 import { themedStyles } from '@/ui/theme';
 
 export type Vehicle = components['schemas']['Vehicle'];
 
-/** Above toilets and fountains, below the departure bubbles (PLAN 11.4). */
-export const VEHICLE_Z_INDEX = 2;
+/**
+ * Above everything else, the departure bubbles too: a vehicle waiting at its
+ * stop sits right under that stop's bubble and would vanish (user decision
+ * 2026-12-18). It is small, so it hides little of a bubble.
+ */
+export const VEHICLE_Z_INDEX = 3;
 
 const SIZE = 26;
-const ARROW = 6;
 
 // Marker.Animated's types drop children and the AnimatedRegion coordinate
 // its docs use.
@@ -73,7 +69,6 @@ function MovingMarker({
       longitudeDelta: 0,
     });
   });
-  const heading = useNow((now) => vehicleHeading(path, now), clock);
 
   // Moved on with the app clock: no timer of its own, and none in the
   // background (the clock does not tick there; the first tick back jumps).
@@ -127,7 +122,7 @@ function MovingMarker({
         accessibilityLabel={vehicleAccessibilityLabel(feature)}
         accessibilityHint="Opens details"
       >
-        <VehicleBadge vehicle={feature} heading={heading} />
+        <VehicleBadge vehicle={feature} />
       </View>
     </AnimatedMarker>
   );
@@ -150,24 +145,15 @@ const MODE_NAMES: Record<Vehicle['mode'], string> = {
 };
 
 /**
- * The line on its colour in a circle, an arrow on the rim toward where it
- * goes. Timetable-only vehicles are pale with a dashed rim (user decision
+ * The line on its colour in a circle. Timetable-only vehicles are pale with a dashed rim (user decision
  * 2026-12-17).
  */
-export function VehicleBadge({ vehicle, heading }: { vehicle: Vehicle; heading: number | null }) {
+export function VehicleBadge({ vehicle }: { vehicle: Vehicle }) {
   const styles = useStyles();
   const background = badgeColor(vehicle);
   const scheduled = vehicle.source === 'scheduled';
   return (
-    <View
-      style={[styles.frame, scheduled && styles.scheduled]}
-      testID={`vehicle-${vehicle.source}`}
-    >
-      {heading !== null ? (
-        <View style={[styles.arrowRing, { transform: [{ rotate: `${heading}deg` }] }]}>
-          <View style={[styles.arrow, { borderBottomColor: background }]} />
-        </View>
-      ) : null}
+    <View style={scheduled ? styles.scheduled : undefined} testID={`vehicle-${vehicle.source}`}>
       <View style={[styles.dot, scheduled && styles.dotScheduled, { backgroundColor: background }]}>
         <Text style={[styles.line, { color: textColorOn(background) }]} numberOfLines={1}>
           {vehicle.line}
@@ -177,32 +163,9 @@ export function VehicleBadge({ vehicle, heading }: { vehicle: Vehicle; heading: 
   );
 }
 
-const FRAME = SIZE + 2 * ARROW + 4;
-
 const useStyles = themedStyles(({ colors, fontWeight }) => ({
-  frame: {
-    width: FRAME,
-    height: FRAME,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   scheduled: {
     opacity: 0.55,
-  },
-  arrowRing: {
-    position: 'absolute',
-    width: FRAME,
-    height: FRAME,
-    alignItems: 'center',
-  },
-  arrow: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: ARROW,
-    borderRightWidth: ARROW,
-    borderBottomWidth: ARROW + 1,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
   },
   dot: {
     minWidth: SIZE,

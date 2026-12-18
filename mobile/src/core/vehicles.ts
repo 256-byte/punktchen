@@ -1,7 +1,7 @@
 // Estimated vehicle positions (ADR-0011, task 11.3): where a vehicle is on
 // its timed path at a given time. The backend sends the path (stops with
 // absolute arrive/depart times, DATA_MODEL §5.2 `layers.vehicles`); the
-// device evaluates it every frame, so this stays cheap and allocation-light.
+// device evaluates it on every clock tick, so this stays cheap.
 // Pure TypeScript: no React / React Native imports (CLAUDE.md rule 10).
 
 import type { components } from '../api/schema.gen';
@@ -193,17 +193,4 @@ export function vehicleStep(
 export function isOnMap(path: readonly TimedStop[], now: number): boolean {
   const k = positionAt(path, now).kind;
   return k === 'at' || k === 'moving';
-}
-
-/**
- * Its direction for the arrow, rounded to 15° so the marker re-renders
- * only when it turns visibly; null when it has none (single stop) or is not
- * on the map.
- */
-export function vehicleHeading(path: readonly TimedStop[], now: number): number | null {
-  const s = positionAt(path, now);
-  if ((s.kind !== 'at' && s.kind !== 'moving') || s.heading === null) {
-    return null;
-  }
-  return (Math.round(s.heading / 15) * 15) % 360;
 }
