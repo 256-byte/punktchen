@@ -4,8 +4,8 @@
 
 ## Current status
 
-- **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.6
+- **Active phase:** none — Phase 11 (approaching vehicles, ADR-0011) done 2026-12-18; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold
+- **Next task:** the user picks the next phase
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -85,7 +85,7 @@
 | 11 | 11.3 Mobile spike + core | done | `src/core/vehicles.ts`; renderer: `AnimatedRegion` (UI ~120 / JS ~60 fps at Alexanderplatz, no stutter); Reanimated crashes natively |
 | 11 | 11.4 Mobile vehicles layer | done | layer, marker, switch, sheet, Reduce Motion, background pause; iPhone checked by the user; vehicles above the bubbles, no arrow |
 | 11 | 11.5 Real paths from shapes | done | shapes imported + simplified, stops placed sequentially, `line` per leg (contract 0.3.0), app moves along it; import 1 m 58 s, shapes 35 MB; iPhone: buses follow the streets |
-| 11 | 11.6 Docs | in progress | README + ARCHITECTURE written; GIF of moving vehicles to be recorded by the user |
+| 11 | 11.6 Docs | done | README (intro, design point, diagram, ADR table, performance) + ARCHITECTURE (§2, §3.1, §4.5); GIF left out — the user may add one later (user decision 2026-12-18) |
 
 Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the next phase when it becomes active.
 
@@ -145,6 +145,11 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-18 — task 11.6, Phase 11 done
+- Done: README (vehicles in the intro and status, "vehicles without GPS" design point, Mermaid diagram, ADR-0011 row, vehicle numbers under Performance); ARCHITECTURE §2 overview, §3.1 import step with shapes, §4.5 moving-marker rules. The GIF of moving vehicles is left out for now (user decision; they may record one later).
+- Phase 11 complete (11.0–11.6); the phase branch goes to master in one PR.
+- Next: the user picks the next phase (Phase 10 paused with 10.1 and 10.3 open).
 
 ### 2026-12-18 — task 11.5
 - Done: import `shapes.txt` (optional file) into `gtfs.shape_points`, derived `gtfs.shapes` (one simplified line per shape, ~3 m, raw points emptied; DATA_MODEL §3.8). `vehicles.Shape`: sequential stop placement (`Locate`, end stops may take the line's ends within 300 m, §7 #40) and `Way` between two stops with a straight-line fallback. Provider: per-schedule cache of shapes and per-trip stop places, filled by `TripShapes` + `TripStopPoints` for trips not seen yet. Contract 0.2.0 → 0.3.0 (compatible): optional `PathStop.line`, an encoded polyline (precision 5). App: `parsePath` decodes it, `positionAt` moves along it by distance (`pointAlong`); `heading`/`bearing` removed (no arrow since 11.4). Fixture `vbb-wedding-800m.zip` rebuilt from the same 2026-11-05 feed with `shapes.txt` added (`gtfsexplore subset` keeps the kept trips' shapes): other files byte-identical, 2.7 → 3.3 MB.
