@@ -137,6 +137,8 @@ func (s *Server) buildNearby(ctx context.Context, cell geo.Cell, radius int32, i
 				body.Layers.Toilets = payload
 			case *openapi.FountainsLayer:
 				body.Layers.Fountains = payload
+			case *openapi.VehiclesLayer:
+				body.Layers.Vehicles = payload
 			default:
 				s.log.Error("layer payload of unknown type", "layer", l.Info.ID, "type", fmt.Sprintf("%T", l.Payload))
 				lm.Status = openapi.StatusDown

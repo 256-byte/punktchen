@@ -71,6 +71,7 @@ const (
 	LayerIdFountains LayerId = "fountains"
 	LayerIdToilets   LayerId = "toilets"
 	LayerIdTransit   LayerId = "transit"
+	LayerIdVehicles  LayerId = "vehicles"
 )
 
 // Valid indicates whether the value is a known member of the LayerId enum.
@@ -81,6 +82,8 @@ func (e LayerId) Valid() bool {
 	case LayerIdToilets:
 		return true
 	case LayerIdTransit:
+		return true
+	case LayerIdVehicles:
 		return true
 	default:
 		return false
@@ -198,6 +201,39 @@ const (
 func (e TransitLayerLayer) Valid() bool {
 	switch e {
 	case TransitLayerLayerTransit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VehicleSource.
+const (
+	VehicleSourceRealtime  VehicleSource = "realtime"
+	VehicleSourceScheduled VehicleSource = "scheduled"
+)
+
+// Valid indicates whether the value is a known member of the VehicleSource enum.
+func (e VehicleSource) Valid() bool {
+	switch e {
+	case VehicleSourceRealtime:
+		return true
+	case VehicleSourceScheduled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VehiclesLayerLayer.
+const (
+	VehiclesLayerLayerVehicles VehiclesLayerLayer = "vehicles"
+)
+
+// Valid indicates whether the value is a known member of the VehiclesLayerLayer enum.
+func (e VehiclesLayerLayer) Valid() bool {
+	switch e {
+	case VehiclesLayerLayerVehicles:
 		return true
 	default:
 		return false
@@ -406,6 +442,7 @@ type NearbyLayers struct {
 	Fountains *FountainsLayer `json:"fountains,omitempty"`
 	Toilets   *ToiletsLayer   `json:"toilets,omitempty"`
 	Transit   *TransitLayer   `json:"transit,omitempty"`
+	Vehicles  *VehiclesLayer  `json:"vehicles,omitempty"`
 }
 
 // NearbyResponse defines model for NearbyResponse.
@@ -414,6 +451,33 @@ type NearbyResponse struct {
 	// its id in `layer`. New layers are added as new optional properties.
 	Layers NearbyLayers `json:"layers"`
 	Meta   ResponseMeta `json:"meta"`
+}
+
+// PathStop defines model for PathStop.
+type PathStop struct {
+	// Arrive ISO-8601 with offset, Europe/Berlin.
+	//
+	// Examples: 2026-11-05T14:32:00+01:00
+	Arrive Timestamp `json:"arrive"`
+
+	// Depart ISO-8601 with offset, Europe/Berlin.
+	//
+	// Examples: 2026-11-05T14:32:00+01:00
+	Depart Timestamp `json:"depart"`
+
+	// Line The way from this stop to the next one along the route, as an
+	// encoded polyline (Google's format, precision 5, latitude first),
+	// from this stop's `location` to the next one's. Missing on the
+	// last stop and where the way is not known: then a straight line.
+	// The vehicle covers it at the speed the times give.
+	//
+	//
+	// Examples: mru_ImxppAzIeR
+	Line     *string `json:"line,omitempty"`
+	Location LatLng  `json:"location"`
+
+	// StopId Examples: de:11000:900009104::4
+	StopId string `json:"stopId"`
 }
 
 // Pole A physical stop point / platform (GTFS location_type 0).
@@ -579,6 +643,66 @@ type TransitLayer struct {
 
 // TransitLayerLayer defines model for TransitLayer.Layer.
 type TransitLayerLayer string
+
+// Vehicle One trip instance with its estimated path.
+type Vehicle struct {
+	// Color Line colour as `#RRGGBB`, as in `Direction.color`; null if none.
+	//
+	// Examples: #A5027D
+	Color *string `json:"color"`
+
+	// Headsign Examples: S+U Hauptbahnhof
+	Headsign string `json:"headsign"`
+
+	// Id Stable key of the trip instance, `serviceDate/tripId`.
+	//
+	// Examples: 2026-11-08/310795575
+	Id string `json:"id"`
+
+	// Line Examples: 120
+	Line string `json:"line"`
+
+	// Mode Transport mode, mapped from GTFS route_type (DATA_MODEL §6).
+	Mode Mode `json:"mode"`
+
+	// Path The stops of the path in travel order: the one the vehicle left
+	// last (or waits at), then the following ones up to the first stop
+	// after the area. The vehicle stands at a stop from `arrive` to
+	// `depart` and moves from one stop's `depart` to the next one's
+	// `arrive`, along `line` (else in a straight line). Before the
+	// first `arrive` it is not there yet; after the last `arrive` it
+	// is gone or beyond the path. Times never run backwards.
+	Path []PathStop `json:"path"`
+
+	// ServiceDate Service day of the trip (may be the previous calendar day after midnight).
+	//
+	// Examples: 2026-11-08
+	ServiceDate openapi_types.Date `json:"serviceDate"`
+
+	// Source `realtime`: the times toward its next stop are predicted from
+	// GTFS-RT; `scheduled`: timetable only (the app shows it dimmed).
+	Source VehicleSource `json:"source"`
+
+	// TripId Examples: 310795575
+	TripId string `json:"tripId"`
+}
+
+// VehicleSource `realtime`: the times toward its next stop are predicted from
+// GTFS-RT; `scheduled`: timetable only (the app shows it dimmed).
+type VehicleSource string
+
+// VehiclesLayer defines model for VehiclesLayer.
+type VehiclesLayer struct {
+	// Features Vehicles that leave or end at a stop within 1 km of the cache
+	// cell's centre in the next 10 minutes, or left one in the last 2
+	// minutes; cancelled trips are left out. Soonest first, at most 40.
+	// The area is the layer's own: `radius` does not change it.
+	Features []Vehicle          `json:"features"`
+	Layer    VehiclesLayerLayer `json:"layer"`
+}
+
+// VehiclesLayerLayer defines model for VehiclesLayer.Layer.
+type VehiclesLayerLayer string
 
 // IfNoneMatch defines model for IfNoneMatch.
 type IfNoneMatch = string

@@ -130,9 +130,37 @@ func checkSnapshot(t *testing.T, s *Snapshot, want []Departure) {
 	if n != s.Len() {
 		t.Errorf("groups hold %d departures, Len %d", n, s.Len())
 	}
-	if got, want := flatten(s), keys(want); !slices.Equal(got, want) {
+	var boardable []Departure
+	for _, d := range want {
+		if d.Boardable() {
+			boardable = append(boardable, d)
+		}
+	}
+	if got, want := flatten(s), keys(boardable); !slices.Equal(got, want) {
 		t.Errorf("snapshot v%d [%s, %s): %d departures, want %d", s.Version, s.From.Format(time.TimeOnly), s.To.Format(time.TimeOnly), len(got), len(want))
 	}
+	// The trip index holds every stop time, boardable or not.
+	var all []string
+	for k, group := range s.byTrip {
+		if cap(group) != len(group) {
+			t.Errorf("trip %v: cap %d > len %d", k, cap(group), len(group))
+		}
+		for i, d := range group {
+			if d.Key() != k || (i > 0 && d.StopSequence <= group[i-1].StopSequence) {
+				t.Errorf("trip %v: wrong trip or not ordered by stop_sequence at %d", k, i)
+			}
+		}
+		all = append(all, keys(group)...)
+	}
+	slices.Sort(all)
+	if wantAll := keys(want); !slices.Equal(all, sorted(wantAll)) {
+		t.Errorf("trip index: %d stop times, want %d", len(all), len(wantAll))
+	}
+}
+
+func sorted(s []string) []string {
+	slices.Sort(s)
+	return s
 }
 
 // flatten lists the snapshot's departures in a canonical order.

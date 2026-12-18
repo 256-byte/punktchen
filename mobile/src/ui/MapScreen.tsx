@@ -19,6 +19,7 @@ import type { AnyMapLayer, LayerId } from '@/layers/registry';
 import { hapticLight, hapticSelection } from '@/lib/haptics';
 import { type ClockStore, clockStore, useClockTicker, useDeviceNow } from '@/state/clock';
 import { locationStore, type LocationStore } from '@/state/location';
+import { viewportStore } from '@/state/viewport';
 
 import { MapAttribution } from './Attribution';
 import { BackendStatus } from './BackendStatus';
@@ -190,7 +191,9 @@ export function MapScreen({
         : [],
     [layers, hidden, response, latitudeDelta, combineStops],
   );
-  const { displaced, relayout, reportSize } = useMarkerLayout(map, drawn);
+  // Moving markers (vehicles) are not kept apart from the others.
+  const placed = useMemo(() => drawn.filter((d) => !d.layer.moving), [drawn]);
+  const { displaced, relayout, reportSize } = useMarkerLayout(map, placed);
 
   return (
     <View style={styles.container}>
@@ -209,6 +212,7 @@ export function MapScreen({
         }}
         onRegionChangeComplete={(r) => {
           deltaRef.current = r.latitudeDelta;
+          viewportStore.getState().setRegion(r);
           store.getState().setMapCenter({ lat: r.latitude, lng: r.longitude });
           setLatitudeDelta((prev) =>
             sameZoomSpec(prev, r.latitudeDelta) ? prev : r.latitudeDelta,

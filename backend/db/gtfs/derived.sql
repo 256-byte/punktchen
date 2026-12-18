@@ -117,3 +117,24 @@ GROUP BY p.station_id, m.modes;
 ALTER TABLE gtfs.stations ADD PRIMARY KEY (station_id);
 CREATE INDEX stations_geom_idx ON gtfs.stations USING gist (geom);
 CREATE INDEX stops_station_idx ON gtfs.stops (station_id);
+
+-- 6. Shapes (§3.8, task 11.5): every shape as one line, simplified to about
+--    3 m (Douglas-Peucker, 0.00003° ≈ 3.3 m north-south, 2 m east-west);
+--    the raw points are dropped afterwards. A shape of a single point has
+--    no line and is left out (the vehicles fall back to straight lines).
+INSERT INTO gtfs.shapes (shape_id, lats, lons)
+SELECT s.shape_id,
+       array_agg(ST_Y(d.geom) ORDER BY d.path[1]),
+       array_agg(ST_X(d.geom) ORDER BY d.path[1])
+FROM (
+    SELECT shape_id,
+           ST_Simplify(ST_MakeLine(ST_MakePoint(shape_pt_lon, shape_pt_lat) ORDER BY shape_pt_sequence), 0.00003, true) AS line
+    FROM gtfs.shape_points
+    GROUP BY shape_id
+) s
+CROSS JOIN LATERAL ST_DumpPoints(s.line) d
+WHERE ST_NPoints(s.line) >= 2
+GROUP BY s.shape_id;
+
+ALTER TABLE gtfs.shapes ADD PRIMARY KEY (shape_id);
+TRUNCATE gtfs.shape_points;

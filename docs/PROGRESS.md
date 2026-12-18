@@ -4,8 +4,8 @@
 
 ## Current status
 
-- **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.0 data exploration
+- **Active phase:** none — Phase 11 (approaching vehicles, ADR-0011) done 2026-12-18; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold
+- **Next task:** the user picks the next phase
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -79,13 +79,13 @@
 | 10 | 10.1 Map style switch | todo | |
 | 10 | 10.2 Snow overlay | dropped | User decision 2026-12-17 after trying the prototype |
 | 10 | 10.3 Docs | todo | |
-| 11 | 11.0 Data exploration | todo | |
-| 11 | 11.1 Vehicle path builder | todo | |
-| 11 | 11.2 API + provider | todo | |
-| 11 | 11.3 Mobile spike + core | todo | |
-| 11 | 11.4 Mobile vehicles layer | todo | |
-| 11 | 11.5 Real paths from shapes | todo | |
-| 11 | 11.6 Docs | todo | |
+| 11 | 11.0 Data exploration | done | DATA_MODEL §7 #36–#39: 15,509 shapes / 6 M points, no `shape_dist_traveled` (sequential projection); scheduled dwell only on S-Bahn/regional; realtime in whole minutes, held vehicles visible as pushed departures; dwell model in PLAN 11.1 |
+| 11 | 11.1 Vehicle path builder | done | `transit/vehicles.Build` (pure); snapshot now carries arrivals, last stops and a trip index; Wedding golden: 72 poles in 1 km, 17 vehicles (15 realtime) at Monday 00:00 |
+| 11 | 11.2 API + provider | done | `VehiclesLayer` in OpenAPI 0.2.0 (compatible); `transit.VehiclesProvider` registered; contract + golden tests; live size Alexanderplatz 40 vehicles 4.2 KB gzip, paths not trimmed |
+| 11 | 11.3 Mobile spike + core | done | `src/core/vehicles.ts`; renderer: `AnimatedRegion` (UI ~120 / JS ~60 fps at Alexanderplatz, no stutter); Reanimated crashes natively |
+| 11 | 11.4 Mobile vehicles layer | done | layer, marker, switch, sheet, Reduce Motion, background pause; iPhone checked by the user; vehicles above the bubbles, no arrow |
+| 11 | 11.5 Real paths from shapes | done | shapes imported + simplified, stops placed sequentially, `line` per leg (contract 0.3.0), app moves along it; import 1 m 58 s, shapes 35 MB; iPhone: buses follow the streets |
+| 11 | 11.6 Docs | done | README (intro, design point, diagram, ADR table, performance) + ARCHITECTURE (§2, §3.1, §4.5); GIF left out — the user may add one later (user decision 2026-12-18) |
 
 Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the next phase when it becomes active.
 
@@ -124,6 +124,7 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | 2026-12-17 | Phase 10 paused (10.1, 10.3 open), its branch merged; Phase 11 active — user decision | — |
 | 2026-12-17 | Phase 11 (approaching vehicles, estimated positions) added; ADR-0011 accepted: 1 km vehicle area, timetable-only vehicles dimmed, U-Bahn drawn normally — user decisions | ADR-0011 |
 | 2026-12-18 | Exception to "stay in the current phase": catch-up fix for the GTFS and amenity schedulers (import at startup / after a wake-up when last confirmed > 24 h ago) in its own PR during Phase 11 — user-approved | — (ARCHITECTURE §3.1, §3.8) |
+| 2026-12-18 | Vehicle markers: no direction arrow (it turned with a rotated map and added little) and drawn above the departure bubbles (a vehicle waiting at its stop vanished under that stop's bubble). Reduce Motion jumps every 5 s are fine as they are. | user, after the iPhone check of 11.4 |
 | 2026-12-17 | Snow effect dropped (10.2 and the weather-driven snow under "Later"): the user did not like how it looked on the phone. Map type switching stays; for now as the dev panel, so the user can switch freely | — |
 
 ## Open questions
@@ -145,12 +146,68 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Next:
 -->
 
+### 2026-12-18 — task 11.6, Phase 11 done
+- Done: README (vehicles in the intro and status, "vehicles without GPS" design point, Mermaid diagram, ADR-0011 row, vehicle numbers under Performance); ARCHITECTURE §2 overview, §3.1 import step with shapes, §4.5 moving-marker rules. The GIF of moving vehicles is left out for now (user decision; they may record one later).
+- Phase 11 complete (11.0–11.6); the phase branch goes to master in one PR.
+- Next: the user picks the next phase (Phase 10 paused with 10.1 and 10.3 open).
+
+### 2026-12-18 — task 11.5
+- Done: import `shapes.txt` (optional file) into `gtfs.shape_points`, derived `gtfs.shapes` (one simplified line per shape, ~3 m, raw points emptied; DATA_MODEL §3.8). `vehicles.Shape`: sequential stop placement (`Locate`, end stops may take the line's ends within 300 m, §7 #40) and `Way` between two stops with a straight-line fallback. Provider: per-schedule cache of shapes and per-trip stop places, filled by `TripShapes` + `TripStopPoints` for trips not seen yet. Contract 0.2.0 → 0.3.0 (compatible): optional `PathStop.line`, an encoded polyline (precision 5). App: `parsePath` decodes it, `positionAt` moves along it by distance (`pointAlong`); `heading`/`bearing` removed (no arrow since 11.4). Fixture `vbb-wedding-800m.zip` rebuilt from the same 2026-11-05 feed with `shapes.txt` added (`gtfsexplore subset` keeps the kept trips' shapes): other files byte-identical, 2.7 → 3.3 MB.
+- Measured (full feed of 2026-12-18 on the Compose stack): import 1 m 58 s (`shape_points` COPY 3.6 s; 1 m 49 s the day before on another feed), 6.0 M → 2.04 M points, `gtfs.shapes` 35 MB of 1.2 GB. `/v1/nearby` vehicles: Wedding 30 vehicles 2.9 → 6.7 KB gzip, Alexanderplatz 40 vehicles 4.2 → 7.3 KB gzip, every leg with a line.
+- Tests: Go `TestLocate` (straight, a street served both ways, ring, close first pass vs. closer later one, far pole, end stops, never backwards), `TestWay`, `TestEncodePolyline` (Google's example), `TestWeddingSubset` shapes subtest, `TestVehiclesProviderWays` (every leg from stop to stop, plausible length, 122 of 161 bend, shapeless trip goes straight), golden updated (only `line` added). Vitest: `decodePolyline`, `wayOf`/`pointAlong`, moving along a way, bad line dropped (core 100 %). Backend vet/test/lint, mobile typecheck/lint/tests pass.
+- iPhone check (user, 2026-12-18 ~23:10): buses follow the street exactly, on the right side of the road; S-Bahn fine. Seen at the same time: (1) every vehicle dimmed and a bus that jumped back to the stop it had left, later forward to its next one: VBB's realtime feed went empty and stale at 23:07 (DATA_MODEL §7 #14), so all times fell back to the timetable, as designed; (2) JS frame rate at Alexanderplatz 20–24 fps (UI 120), Wedding 60 (standard map, no 3D) — with ~40 vehicles each running a JS-driven `AnimatedRegion` animation. Open for later: smoothing large position corrections.
+- Follow-up (user asked, 2026-12-18): only the vehicles in the viewport (+25 % per side) glide; the others are put in place once a second without animation (`src/state/viewport.ts`, `vehicleStep(…, onScreen)`, ARCHITECTURE §4.4). Tests: Vitest `regionBounds`/`inBounds`, off-screen jump vs. gliding into view; Jest: map looking elsewhere → only `set`, back → glides. Fixed a test leak on the way: a Reduce Motion spy's value outlived `restoreAllMocks` (RN's `AccessibilityInfo` is a `jest.fn`), every vehicles test now sets it. iPhone check (user, 2026-12-18): JS rate at Alexanderplatz went up.
+- Next: 11.6.
+- New deps: none.
+
+### 2026-12-18 — task 11.4
+- Done: `src/layers/vehicles` (ARCHITECTURE §4.4): `vehiclesLayer` with the "Vehicles" switch, `VehicleMarker` (AnimatedRegion on the 1 s app clock, hidden off its path, arrow toward the next stop, timetable-only pale + dashed rim, `zIndex` 2 below the departure bubbles, `TRANSIT_Z_INDEX` 2 → 3), `VehicleSheet` (line, headsign, live estimate / timetable only, "estimated, not GPS" note, attribution). Registry flag `moving`: such layers stay out of the overlap layout. Core: `vehicleStep` (glide one tick ahead / jump on first tick, after a gap > 2.5 s or with Reduce Motion at 5 s marks), `isOnMap`, `vehicleHeading` (15° steps). `useReduceMotion` follows the system setting live. The 11.3 dev spike (`DevVehicles`, panel row) is removed: the layer replaces it.
+- Tests: Vitest +5 (`vehicleStep`, `isOnMap`, `vehicleHeading`; core 100 %); Jest `vehicles-layer.test.tsx` (request includes vehicles, only vehicles on their path drawn, labels, moves forward with the clock, Reduce Motion only jumps, switch without a new request, sheet); maps mock got `AnimatedRegion` / `MarkerAnimated`. Typecheck, lint, all Vitest + Jest pass.
+- iPhone check (user, 2026-12-18): vehicles stop and wait at their stops; smooth while panning, no stutter; taps and sheet work; light/dark fine; Reduce Motion jumps without animation (fine for now); back from the background they jump to the right place. Changed after it: arrow removed (it turned with the rotated map; `vehicleHeading` gone), `VEHICLE_Z_INDEX` 3 above the bubbles (`TRANSIT_Z_INDEX` back to 2), since a vehicle waiting at its stop disappeared under that stop's bubble.
+- Next: 11.5 (paths still go in straight lines between stops).
+- New deps: none.
+
+### 2026-12-18 — task 11.3
+- Done: `src/core/vehicles.ts`: `parsePath` (API path → epoch ms, null if a time does not parse or runs backwards), `positionAt(path, t)` → `before` / `at` (stop index, heading to the next stop) / `moving` (leg, progress, position, heading) / `after`, following the contract (gone at the last `arrive`; a single-stop path waits until its `depart`). Legs use a trapezoid speed profile (15 s speed-up and slow-down, at most a quarter of the leg) so arrival times stay exact; `bearing` for the marker direction. The three functions carry a `'worklet'` directive so Reanimated can run them on the UI thread (checked in an iOS dev bundle; inert in Vitest).
+- Spike (dev builds only, "Dev: look" panel → Vehicles): the vehicles around the map centre from `/v1/nearby?layers=vehicles` (own request every 15 s), drawn as `State 1 Hz` / `State 5 Hz` (React state, new coordinate prop per tick), `AnimRegion` (react-native-maps `AnimatedRegion`, a 1 s JS timing animation per vehicle), `Reanimated` (`positionAt` per frame on the UI thread into `animatedProps.coordinate`). The FPS meter's label carries the technique, so Metro logs `[look] standard reanimated: ui=… js=…`.
+- Tests: Vitest `vehicles.test.ts` (13 cases: parse/reject, before/after, dwell, moving, ramps, single stop, zero-time legs, last stop with dwell, speed profile monotone, bearings), 100 % lines; mobile typecheck, lint, Vitest + Jest pass.
+- First run on the iPhone (Expo Go, user, 2026-12-18): `State 1 Hz`, `State 5 Hz` and `AnimRegion` draw correctly; `AnimRegion` looks the most fluid and natural. `Reanimated` closes the app at once without a JS error (a native crash: `animatedProps.coordinate` on react-native-maps' `Marker`; no device log on the Windows dev machine). Removed from the spike together with the `'worklet'` directives in the core; on the way it showed that the worklets Babel plugin turns worklet function declarations into unhoisted constants, so a worklet must not call one declared further down (fixed, then moot).
+- Measured (user, iPhone, Expo Go, Alexanderplatz, Friday 2026-12-18): with `AnimRegion` the meter settles at about UI 120 / JS 60 fps after panning around; the numbers move while the map moves, no visible stutter. Caveat: most S-Bahn lines were not running that day (buses and trams only), so fewer vehicles than the usual ~40.
+- Chosen: `AnimRegion` (react-native-maps `AnimatedRegion` + `Marker.Animated`, one 1 s JS timing animation per vehicle toward where `positionAt` puts it 1 s later). No new dependency. Re-check the JS rate in 11.4 with a full S-Bahn service.
+- Next: 11.4.
+- New deps: none.
+
 ### 2026-12-18 — fix: catch up stale imports (outside Phase 11, user-approved)
 - Problem: the dev PC is often off at 03:30, and the scheduler imported at startup only when the database was empty. On 2026-12-17 the Compose db still had the 2026-11-30 feed (last attempt 2026-12-01), and only 6 % of departures at Alexanderplatz matched realtime (VBB's GTFS-RT uses the new feed's trip ids).
 - Done: `static.Scheduler` and `amenities.Scheduler` import at once at startup and after a wake-up when the last `succeeded`/`skipped` attempt is over 24 h old (`platform.Overdue`, trigger `catch_up`); wake-ups from `platform.ClockJumps` (wall clock vs. one-minute ticker, jump > 5 min). `importlog.Log.LastCheck`, `SchedulerConfig.LastCheck` (GTFS), `Job.LastCheck` (amenities). ARCHITECTURE §3.1, §3.8.
 - Tests: fake clock + fake status: stale → catch-up at startup, never confirmed → import, fresh → wait for the slot, wake while fresh → new plan only, wake after the slot → catch-up, failed catch-up → retry in 1 h (both schedulers); `Overdue`, `ClockJumps` unit tests; `LastCheck` against PostGIS (skipped counts, failed does not). Backend tests, vet, golangci-lint pass.
 - New deps: none.
-- Next: 11.0 data exploration.
+- Next: Phase 11 goes on (11.0–11.2 were on the phase branch then).
+
+### 2026-12-17 — task 11.2
+- Done: contract 0.1.0 → 0.2.0 (compatible: new layer id `vehicles`, schemas `VehiclesLayer`, `Vehicle`, `PathStop`; old app builds never ask for it). Generated Go + TS. `transit.VehiclesProvider` (ARCHITECTURE §3.9): 1 km area from in-memory pole coordinates, routes and poles loaded once per schedule (new sqlc queries `VehicleRoutes`, `ScopePoles`), version/health = transit's; mapped in `api/layers.go`, registered in `cmd/server`. Headsigns drop " (Berlin)" like the transit layer.
+- Tests: contract test (layers list, `layers=transit,vehicles` validated, same version as transit, `down` without a snapshot, ETag/304 revalidation); provider golden `vehicles-wedding-1km.golden.json` (Tuesday 17:00, 40 vehicles, 201 path stops, 38.5 KB / 3.7 KB gzip), same answer from one snapshot, static data reloaded after a new import. Backend tests, vet, golangci-lint; mobile typecheck, lint, Vitest, Jest pass. No persist buster needed (additive).
+- Measured on the Compose stack (full feed, Thursday ~23:20): Wedding 24 vehicles 2.9 KB gzip, Alexanderplatz 40 vehicles 4.2 KB gzip (transit layer there 6.4 KB), at most 10–11 stops per path → no trimming (open point from 11.1 closed).
+- Found (not part of this task): the dev database still had the schedule of 2026-11-30. The GTFS import runs at 03:30 or at startup only when the database is empty; with the PC off at night, nothing had been imported for 16 days, and only 6 % of the departures at Alexanderplatz matched realtime (17 of 268). After `POST /internal/import`: 105 of 248 departures realtime, 31 of 40 vehicles. Fixed separately in #63 (catch-up import, entry above).
+- New deps: none.
+- Next: 11.3.
+
+### 2026-12-17 — task 11.1
+- Done: `internal/transit/vehicles`: `Build(source, query, config)` → timed paths (ARCHITECTURE §3.9). The snapshot had departures only, so: `ScheduledDepartures` now also returns `arrival_secs` and the non-boardable stop times (`no_pickup`: last stop, pickup_type 1); `Departure` got `Arrival`, `NoPickup`, `ArrivalDelay`, `ScheduledArrival()`, `PredictedArrival()`, `Key()`; `Snapshot.Departures` stays boardable only, new `Snapshot.NoPickup(pole)` and `Snapshot.Trip(key)` (one more grouped copy of the window); `realtime.Merge` sets the arrival delay; `MatchRatio` counts boardable departures only (as before).
+- Found on the real Wedding data (golden): (1) minute-rounded times put several stops into one minute (bus 120: three stops at 00:04) → runs are spread by distance; (2) VBB sent one stop without a delay between stops at −3 min → the builder carries the last realtime delay to later stops without one (the departure board keeps the merge rule).
+- Tests: table-driven `TestBuild` (19 cases: between stops, late, early, cancelled, skipped, not started, horizon, ends in the area, just left, ring line twice, predicted dwell, dwell cap, same-minute spread, carried delay, backwards times, unknown pole, order + cap), fields, after midnight + DST; golden `TestBuildWeddingGolden` (recorded feed + Wedding subset, `testdata/wedding-1km.golden.txt`); snapshot trip index and arrival tests; loader test for no-pickup and arrivals; merge arrival delay. Vehicles coverage 94.5 %. All backend tests, vet and golangci-lint pass.
+- Open for 11.2: paths of vehicles 10 min away start far outside the area (U6 from Hallesches Tor); measure the response size before trimming.
+- New deps: none.
+- Next: 11.2.
+
+### 2026-12-17 — task 11.0
+- Done: data exploration for ADR-0011 on the current static zip (downloaded 2026-12-17) and 12 live GTFS-RT samples (Thursday 22:27–22:32 Berlin, 30 s apart so that with the Compose poller we stayed under 7/min). Facts DATA_MODEL §7 #36–#39.
+- Findings: no `shape_dist_traveled` anywhere → stop positions on shapes by sequential projection (nearest-point runs backwards on the ring and on bus loops); poles lie ≤ 2 m (median) from their shape. Scheduled dwell exists for S-Bahn (97 %, median 30 s; Treptower Park, Westkreuz, Ostkreuz longer) and regional, almost never for bus/tram/U-Bahn. Realtime times are whole minutes (S-Bahn's 30 s dwell is often rounded away); a held vehicle appears as its departure pushed later in 60 s steps (e.g. tram at Friedrichstr. +2 min).
+- Decided (user discussion + data): dwell model in PLAN 11.1 (predicted dwell when present, else an assumed per-mode dwell before the departure time).
+- Also fixed: DATA_MODEL §7 #34 was split over two lines (a line break inside the opening hours example), which my #35 row had landed in between; joined.
+- Tests: none (exploration); one-off probes deleted (Go test in `transit/realtime`, Python script in the scratchpad).
+- New deps: none.
+- Next: 11.1.
 
 ### 2026-12-17 — vehicle positions research, Phase 11 drafted
 - Research (user question: show live vehicles approaching the nearby stops): VBB still publishes no VehiclePositions (feed page, MobilityData, Transitland; DATA_MODEL §7 #16); the HAFAS "radar" of the transport.rest wrappers is unofficial. Positions can be estimated from the snapshot's predicted stop times, animated on the device from timed paths.

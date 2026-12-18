@@ -270,3 +270,26 @@ func TestMatchRatio(t *testing.T) {
 		t.Errorf("no state: %v", got)
 	}
 }
+
+// TestMergeArrivalDelay: the arrival delay comes from the arrival event,
+// else it is the departure delay; a propagated delay is the same for both
+// (task 11.1: vehicle paths need arrivals).
+func TestMergeArrivalDelay(t *testing.T) {
+	trip := t1(
+		su{seq: 2, stop: "p2", dep: sec(120), arr: sec(60)}, // held: arrived 1 min late, leaves 2 min late
+		su{seq: 3, stop: "p3", dep: sec(90)},                // no arrival delay
+		su{seq: 4, stop: "p4", arr: sec(30)},                // only an arrival delay (last stop shape)
+	)
+	got, _ := Merge(schedule(), state(trip))
+	var parts []string
+	for _, d := range got {
+		if !d.Realtime {
+			parts = append(parts, fmt.Sprintf("%d:sched", d.StopSequence))
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%d:%+d/%+d", d.StopSequence, d.ArrivalDelay, d.Delay))
+	}
+	if want := "1:sched 2:+60/+120 3:+90/+90 4:+30/+30 5:+30/+30"; strings.Join(parts, " ") != want {
+		t.Errorf("arrival/departure delays\n got  %s\n want %s", strings.Join(parts, " "), want)
+	}
+}

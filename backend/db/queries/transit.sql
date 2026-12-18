@@ -39,3 +39,38 @@ WHERE s.station_id = sqlc.arg(station_id)
   AND coalesce(p.location_type, 0) = 0
   AND EXISTS (SELECT 1 FROM gtfs.pole_directions d WHERE d.stop_id = p.stop_id)
 ORDER BY p.stop_id;
+
+-- name: VehicleRoutes :many
+-- Every route with what a vehicle shows (task 11.2): line, mode input and
+-- colour input. Loaded once per schedule.
+SELECT route_id,
+       coalesce(agency_id, '')::text AS agency_id,
+       coalesce(route_short_name, '')::text AS line,
+       route_type,
+       coalesce(route_color, '')::text AS route_color
+FROM gtfs.routes;
+
+-- name: ScopePoles :many
+-- Coordinates of every in-scope pole (task 11.2): vehicle paths and the
+-- vehicles' area. Loaded once per schedule (~11,000 rows).
+SELECT stop_id, stop_lat::double precision AS lat, stop_lon::double precision AS lng
+FROM gtfs.stops
+WHERE in_scope AND coalesce(location_type, 0) = 0 AND stop_lat IS NOT NULL AND stop_lon IS NOT NULL;
+
+-- name: TripShapes :many
+-- The simplified line of each trip that has one (task 11.5); a trip without
+-- a shape has no row.
+SELECT t.trip_id, t.shape_id::text AS shape_id, s.lats, s.lons
+FROM gtfs.trips t
+JOIN gtfs.shapes s ON s.shape_id = t.shape_id
+WHERE t.trip_id = ANY(@trip_ids::text[]);
+
+-- name: TripStopPoints :many
+-- All stops of the trips with coordinates, in travel order (task 11.5): the
+-- stops are placed on the line from the trip's start, so a loop or ring is
+-- not mistaken for its other pass (DATA_MODEL §7 #36).
+SELECT st.trip_id, st.stop_sequence, s.stop_lat::double precision AS lat, s.stop_lon::double precision AS lng
+FROM gtfs.stop_times st
+JOIN gtfs.stops s ON s.stop_id = st.stop_id
+WHERE st.trip_id = ANY(@trip_ids::text[]) AND s.stop_lat IS NOT NULL AND s.stop_lon IS NOT NULL
+ORDER BY st.trip_id, st.stop_sequence;

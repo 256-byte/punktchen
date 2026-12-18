@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   distanceMeters,
+  inBounds,
   MAX_3D_ALTITUDE_M,
   MIN_3D_ZOOM,
   PITCH_3D_DEG,
   pitchCamera,
   regionAround,
+  regionBounds,
 } from './geo';
 
 const wedding = { lat: 52.5427, lng: 13.366 };
@@ -85,5 +87,24 @@ describe('pitchCamera (task 7.4)', () => {
       pitch: 0,
       heading: 0,
     });
+  });
+});
+
+describe('regionBounds and inBounds', () => {
+  const r = { latitude: 52.5, longitude: 13.4, latitudeDelta: 0.02, longitudeDelta: 0.04 };
+
+  it('box the region, grown by a share of its span', () => {
+    expect(regionBounds(r)).toEqual({ south: 52.49, west: 13.38, north: 52.51, east: 13.42 });
+    const b = regionBounds(r, 0.25);
+    expect(b.south).toBeCloseTo(52.485, 9);
+    expect(b.east).toBeCloseTo(13.43, 9);
+  });
+
+  it('tell whether a point is inside, edges included', () => {
+    const b = regionBounds(r);
+    expect(inBounds(b, { lat: 52.5, lng: 13.4 })).toBe(true);
+    expect(inBounds(b, { lat: 52.51, lng: 13.42 })).toBe(true);
+    expect(inBounds(b, { lat: 52.52, lng: 13.4 })).toBe(false);
+    expect(inBounds(b, { lat: 52.5, lng: 13.37 })).toBe(false);
   });
 });

@@ -20,7 +20,9 @@ import (
 // (never in VBB data, DATA_MODEL §7 #8).
 const NoDirection int16 = -1
 
-// Departure is one scheduled, boardable departure at an in-scope pole.
+// Departure is one scheduled stop of a trip at an in-scope pole: where it
+// leaves, and when it arrives. Departure boards use the boardable ones only
+// (Boardable); vehicle paths use all of them (task 11.1).
 type Departure struct {
 	TripID       string
 	ServiceDate  ServiceDay // with TripID: the trip instance realtime refers to
@@ -33,13 +35,24 @@ type Departure struct {
 	Headsign string
 	// StopHeadsign is what the vehicle shows at this stop; "" if none.
 	StopHeadsign string
-	Scheduled    time.Time // in Europe/Berlin
+	Scheduled    time.Time // departure, in Europe/Berlin
+	// Arrival is the scheduled arrival; zero means the same as Scheduled
+	// (most stops: DATA_MODEL §7 #37).
+	Arrival time.Time
+	// NoPickup: nobody boards here, the trip's last stop or pickup_type 1.
+	// Not a departure for a board, but a stop of the vehicle's path.
+	NoPickup bool
 
 	// Realtime, set by realtime.Merge (task 4.3); zero values: schedule only.
-	Delay     int32 // seconds against Scheduled, valid if Realtime
-	Realtime  bool  // predicted from GTFS-RT (an event with a delay, own or propagated)
-	Cancelled bool  // the trip does not run (TripUpdate CANCELED)
+	Delay        int32 // seconds against Scheduled, valid if Realtime
+	ArrivalDelay int32 // seconds against ScheduledArrival, valid if Realtime
+	Realtime     bool  // predicted from GTFS-RT (an event with a delay, own or propagated)
+	Cancelled    bool  // the trip does not run (TripUpdate CANCELED)
 }
+
+// Boardable: a departure board lists it (people can get on and the vehicle
+// goes on from here).
+func (d Departure) Boardable() bool { return !d.NoPickup }
 
 // Predicted is when the vehicle leaves: Scheduled plus the realtime delay,
 // else Scheduled.
@@ -50,7 +63,24 @@ func (d Departure) Predicted() time.Time {
 	return d.Scheduled.Add(time.Duration(d.Delay) * time.Second)
 }
 
-// Window holds the departures of a time window.
+// ScheduledArrival is when the vehicle is due at the stop by the timetable.
+func (d Departure) ScheduledArrival() time.Time {
+	if d.Arrival.IsZero() {
+		return d.Scheduled
+	}
+	return d.Arrival
+}
+
+// PredictedArrival is ScheduledArrival plus the realtime arrival delay, else
+// ScheduledArrival.
+func (d Departure) PredictedArrival() time.Time {
+	if !d.Realtime {
+		return d.ScheduledArrival()
+	}
+	return d.ScheduledArrival().Add(time.Duration(d.ArrivalDelay) * time.Second)
+}
+
+// Window holds the stop times (Departure) of a time window.
 type Window struct {
 	From, To time.Time // half-open: From ≤ Scheduled < To
 	// ScheduleID identifies the schedule the departures come from; it
@@ -80,7 +110,7 @@ func NewLoader(pool *pgxpool.Pool) *Loader {
 	return &Loader{pool: pool, loc: platform.Berlin}
 }
 
-// Load returns all departures with from ≤ time < to. Windows of any length
+// Load returns all stop times departing at from ≤ time < to, boardable or not. Windows of any length
 // work; adjacent windows never share a departure, so a caller can extend a
 // window by loading only the new part.
 //
@@ -135,7 +165,7 @@ func (l *Loader) load(ctx context.Context, from, to time.Time) (*Window, error) 
 		}
 		start := r.day.Start(l.loc)
 		for _, row := range rows {
-			w.Departures = append(w.Departures, Departure{
+			d := Departure{
 				TripID:       in.str(row.TripID),
 				ServiceDate:  r.day,
 				StopID:       in.str(row.StopID),
@@ -145,7 +175,12 @@ func (l *Loader) load(ctx context.Context, from, to time.Time) (*Window, error) 
 				Headsign:     in.str(row.Headsign),
 				StopHeadsign: in.str(row.StopHeadsign),
 				Scheduled:    start.Add(time.Duration(row.DepartureSecs) * time.Second),
-			})
+				NoPickup:     row.NoPickup,
+			}
+			if row.ArrivalSecs != row.DepartureSecs {
+				d.Arrival = start.Add(time.Duration(row.ArrivalSecs) * time.Second)
+			}
+			w.Departures = append(w.Departures, d)
 		}
 	}
 

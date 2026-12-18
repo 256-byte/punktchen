@@ -27,16 +27,23 @@ const (
 func windowFeed() map[string]string {
 	var st strings.Builder
 	st.WriteString("trip_id,stop_id,stop_sequence,arrival_time,departure_time,stop_headsign,pickup_type\n")
-	// stop: "stop_id departure_time [stop_headsign] [pickup_type]"
+	// stop: "stop_id departure_time [stop_headsign] [pickup_type] [arrival_time]"; "-": no stop_headsign
 	trip := func(id string, stops ...string) {
 		for i, s := range stops {
-			f := append(strings.Fields(s), "", "")
-			fmt.Fprintf(&st, "%s,%s,%d,%s,%s,%s,%s\n", id, f[0], i+1, f[1], f[1], f[2], f[3])
+			f := append(strings.Fields(s), "", "", "")
+			if f[2] == "-" {
+				f[2] = ""
+			}
+			arr := f[1]
+			if f[4] != "" {
+				arr = f[4]
+			}
+			fmt.Fprintf(&st, "%s,%s,%d,%s,%s,%s,%s\n", id, f[0], i+1, arr, f[1], f[2], f[3])
 		}
 	}
 	trip("night", alpha+" 24:30:00", beta+" 31:17:00", gamma+" 31:30:00")
 	trip("day", alpha+" 00:30:00 Beta-Süd", beta+" 00:35:00", gamma+" 00:40:00")
-	trip("filters", alpha+" 10:00:00 - 1", far+" 10:05:00", beta+" 10:10:00", gamma+" 10:15:00")
+	trip("filters", alpha+" 10:00:00 - 1", far+" 10:05:00", beta+" 10:10:00 - 0 10:09:30", gamma+" 10:15:00")
 	trip("spring", alpha+" 01:30:00", beta+" 08:00:00", gamma+" 08:10:00")
 	trip("springnight", alpha+" 26:30:00", beta+" 26:40:00", gamma+" 26:50:00")
 	trip("fall", alpha+" 00:30:00", beta+" 08:00:00", gamma+" 08:10:00")
@@ -66,9 +73,13 @@ type dep struct {
 	at                  string // RFC 3339 in Berlin
 }
 
+// deps: the boardable departures of w (what a departure board shows).
 func deps(w *Window) []dep {
 	var out []dep
 	for _, d := range w.Departures {
+		if !d.Boardable() {
+			continue
+		}
 		out = append(out, dep{d.TripID, d.ServiceDate.String(), d.StopID, d.Scheduled.In(berlin).Format(time.RFC3339)})
 	}
 	return out
@@ -135,13 +146,34 @@ func TestLoadWindow(t *testing.T) {
 		})
 	})
 
-	t.Run("left out: no pickup, out of scope, last stop", func(t *testing.T) {
+	t.Run("not boardable: no pickup, last stop; out of scope left out", func(t *testing.T) {
 		w := load(t, l, "2026-11-10T09:00:00+01:00", "2026-11-10T11:00:00+01:00")
 		expect(t, "filters", w, []dep{{"filters", "2026-11-10", beta, "2026-11-10T10:10:00+01:00"}})
-		d := w.Departures[0]
+		type stop struct {
+			id       string
+			seq      int32
+			noPickup bool
+			arrival  string
+		}
+		var got []stop
+		for _, d := range w.Departures {
+			got = append(got, stop{d.StopID, d.StopSequence, d.NoPickup, d.ScheduledArrival().In(berlin).Format(time.TimeOnly)})
+		}
+		want := []stop{
+			{alpha, 1, true, "10:00:00"}, // pickup_type 1
+			{beta, 3, false, "10:09:30"}, // arrives before it leaves
+			{gamma, 4, true, "10:15:00"}, // last stop
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("stop times\n got  %v\n want %v", got, want)
+		}
+		d := w.Departures[1]
 		// No trip_headsign: the last stop's name; no direction_id: NoDirection.
-		if d.Headsign != "Gamma" || d.StopHeadsign != "" || d.DirectionID != NoDirection || d.RouteID != "M10" || d.StopSequence != 3 {
+		if d.Headsign != "Gamma" || d.StopHeadsign != "" || d.DirectionID != NoDirection || d.RouteID != "M10" {
 			t.Errorf("filters departure %+v", d)
+		}
+		if !w.Departures[0].Arrival.IsZero() {
+			t.Errorf("arrival = departure must stay zero, got %v", w.Departures[0].Arrival)
 		}
 	})
 
@@ -204,6 +236,15 @@ func TestLoadWindowWedding(t *testing.T) {
 		w := load(t, l, c.from, c.to)
 		if len(w.Departures) == 0 {
 			t.Fatalf("%s: no departures", c.from)
+		}
+		var last int
+		for _, d := range w.Departures {
+			if d.NoPickup {
+				last++
+			}
+		}
+		if last == 0 {
+			t.Errorf("%s: no stop times without pickup (every trip ends somewhere)", c.from)
 		}
 		if !slices.IsSortedFunc(w.Departures, func(a, b Departure) int { return a.Scheduled.Compare(b.Scheduled) }) {
 			t.Errorf("%s: not sorted by time", c.from)

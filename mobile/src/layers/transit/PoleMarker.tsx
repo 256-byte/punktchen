@@ -47,7 +47,7 @@ const MARKER_A11Y_HINT = 'Opens station departures';
  * minute), not on every tick. With stale data live countdowns are greyed out
  * (6.2). Colours follow light/dark mode (7.1).
  */
-/** Above the amenity icons (AMENITY_Z_INDEX): departures matter more. */
+/** Above the amenity icons (AMENITY_Z_INDEX): departures matter more. Below the vehicles (VEHICLE_Z_INDEX). */
 export const TRANSIT_Z_INDEX = 2;
 
 export function PoleMarker({

@@ -23,13 +23,16 @@ type MergeStats struct {
 // measure the window's shape.
 const MatchWindow = 15 * time.Minute
 
-// MatchRatio is the share of departures scheduled within ±window of now
+// MatchRatio is the share of boardable departures scheduled within ±window of now
 // whose trip instance (trip_id, start_date) has a TripUpdate in st; 0 when
 // there are none or st is nil. A sudden drop means static and realtime IDs
 // no longer match (e.g. a new schedule that the feed does not use yet).
 func MatchRatio(deps []departures.Departure, st *State, now time.Time, window time.Duration) float64 {
 	var near, matched int
 	for _, d := range deps {
+		if !d.Boardable() {
+			continue
+		}
 		if off := d.Scheduled.Sub(now); off < -window || off > window {
 			continue
 		}
@@ -52,7 +55,8 @@ func MatchRatio(deps []departures.Departure, st *State, now time.Time, window ti
 //   - trip CANCELED → Cancelled (no delay);
 //   - its stop's update (matched by stop_sequence, else by stop_id):
 //     SKIPPED → removed; with a delay (departure event, else arrival) →
-//     Realtime with that delay; without a delay (VBB fills those from the
+//     Realtime with that delay, and ArrivalDelay from the arrival event
+//     (else the same delay); without a delay (VBB fills those from the
 //     schedule, DATA_MODEL §7 #18) or NO_DATA → schedule;
 //   - no update for its stop → the last update before it (by stop_sequence,
 //     SKIPPED ones passed over) decides: with a delay → that delay
@@ -83,13 +87,13 @@ func Merge(deps []departures.Departure, st *State) ([]departures.Departure, Merg
 			out = append(out, d)
 			continue
 		}
-		delay, realtime, propagated, skipped := idx.delayAt(d.StopSequence, d.StopID)
+		delay, arrDelay, realtime, propagated, skipped := idx.delayAt(d.StopSequence, d.StopID)
 		if skipped {
 			stats.Skipped++
 			continue
 		}
 		if realtime {
-			d.Delay, d.Realtime = delay, true
+			d.Delay, d.ArrivalDelay, d.Realtime = delay, arrDelay, true
 			stats.Realtime++
 			if propagated {
 				stats.Propagated++
@@ -134,16 +138,21 @@ func newTripIndex(t *TripUpdate) *tripIndex {
 	return idx
 }
 
-// delayAt returns the realtime delay of the departure at sequence seq, pole
-// stopID; realtime is false where the schedule applies.
-func (x *tripIndex) delayAt(seq int32, stopID string) (delay int32, realtime, propagated, skipped bool) {
+// delayAt returns the realtime departure and arrival delays of the stop at
+// sequence seq, pole stopID; realtime is false where the schedule applies.
+// A propagated delay is the same for both.
+func (x *tripIndex) delayAt(seq int32, stopID string) (delay, arrDelay int32, realtime, propagated, skipped bool) {
 	if i, ok := x.own(seq, stopID); ok {
 		s := x.trip.Stops[i]
 		if s.Skipped {
-			return 0, false, false, true
+			return 0, 0, false, false, true
 		}
 		d, ok := stopDelay(s)
-		return d, ok, false, false
+		a := d
+		if ok && !s.NoData && s.Arrival.HasDelay {
+			a = s.Arrival.Delay
+		}
+		return d, a, ok, false, false
 	}
 	// No update for this stop: the last update before it decides.
 	for j := len(x.seqs) - 1; j >= 0; j-- {
@@ -152,12 +161,12 @@ func (x *tripIndex) delayAt(seq int32, stopID string) (delay int32, realtime, pr
 			continue
 		}
 		d, ok := stopDelay(s)
-		return d, ok, ok, false
+		return d, d, ok, ok, false
 	}
 	if x.trip.HasDelay {
-		return x.trip.Delay, true, true, false
+		return x.trip.Delay, x.trip.Delay, true, true, false
 	}
-	return 0, false, false, false
+	return 0, 0, false, false, false
 }
 
 // own finds the update for this stop.

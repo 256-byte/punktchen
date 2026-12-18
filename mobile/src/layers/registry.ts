@@ -28,6 +28,11 @@ export interface MapLayer<TFeature> {
    */
   toggle?: { label: string; accessibilityLabel: string };
   /**
+   * Its markers move by themselves (vehicles, task 11.4): they take no part
+   * in keeping markers apart (task 7.9) and are never moved aside.
+   */
+  moving?: boolean;
+  /**
    * This layer's features in a /v1/nearby response (none if the layer is
    * down), clustered or filtered for the map's visible vertical span
    * (`latitudeDelta` in degrees; task 7.2) and the view options.

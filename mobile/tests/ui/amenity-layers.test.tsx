@@ -115,7 +115,7 @@ describe('amenity layers on the map (Phase 9)', () => {
     body = nearby([toilet()], [fountain()]);
     await renderMap();
     await waitFor(() => expect(screen.getAllByTestId('amenity-marker')).toHaveLength(2));
-    expect(requests[0]?.searchParams.get('layers')).toBe('transit,toilets,fountains');
+    expect(requests[0]?.searchParams.get('layers')).toBe('transit,toilets,fountains,vehicles');
     expect(screen.getByTestId('amenity-toilet')).toBeOnTheScreen();
     // July: in season, not greyed (after the app clock's first tick on the fake date).
     await waitFor(() => expect(screen.getByTestId('amenity-fountain')).toBeOnTheScreen(), {

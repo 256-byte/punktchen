@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"strings"
 	"time"
@@ -31,7 +32,7 @@ func toStaging(sql string) string {
 }
 
 // derivedTables are built by db/gtfs/derived.sql after loading.
-var derivedTables = []string{"service_dates", "trip_info", "pole_directions", "stations"}
+var derivedTables = []string{"service_dates", "trip_info", "pole_directions", "stations", "shapes"}
 
 // Loader streams the CSV files of a GTFS zip into the staging schema.
 type Loader struct {
@@ -177,6 +178,9 @@ func analyze(ctx context.Context, tx pgx.Tx, names []string) error {
 
 func copyTable(ctx context.Context, tx pgx.Tx, z *zip.Reader, spec tableSpec) (int64, error) {
 	f, err := z.Open(spec.file)
+	if optionalFiles[spec.file] && errors.Is(err, fs.ErrNotExist) {
+		return 0, nil
+	}
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", spec.file, err)
 	}

@@ -79,6 +79,40 @@ func (q *Queries) PoleDirections(ctx context.Context, stopIds []string) ([]PoleD
 	return items, nil
 }
 
+const scopePoles = `-- name: ScopePoles :many
+SELECT stop_id, stop_lat::double precision AS lat, stop_lon::double precision AS lng
+FROM gtfs.stops
+WHERE in_scope AND coalesce(location_type, 0) = 0 AND stop_lat IS NOT NULL AND stop_lon IS NOT NULL
+`
+
+type ScopePolesRow struct {
+	StopID string
+	Lat    float64
+	Lng    float64
+}
+
+// Coordinates of every in-scope pole (task 11.2): vehicle paths and the
+// vehicles' area. Loaded once per schedule (~11,000 rows).
+func (q *Queries) ScopePoles(ctx context.Context) ([]ScopePolesRow, error) {
+	rows, err := q.db.Query(ctx, scopePoles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ScopePolesRow{}
+	for rows.Next() {
+		var i ScopePolesRow
+		if err := rows.Scan(&i.StopID, &i.Lat, &i.Lng); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const stationPoles = `-- name: StationPoles :many
 SELECT s.station_id,
        coalesce(s.name, '')::text AS station_name,
@@ -134,6 +168,135 @@ func (q *Queries) StationPoles(ctx context.Context, stationID string) ([]Station
 			&i.Description,
 			&i.Lat,
 			&i.Lng,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const tripShapes = `-- name: TripShapes :many
+SELECT t.trip_id, t.shape_id::text AS shape_id, s.lats, s.lons
+FROM gtfs.trips t
+JOIN gtfs.shapes s ON s.shape_id = t.shape_id
+WHERE t.trip_id = ANY($1::text[])
+`
+
+type TripShapesRow struct {
+	TripID  string
+	ShapeID string
+	Lats    []float64
+	Lons    []float64
+}
+
+// The simplified line of each trip that has one (task 11.5); a trip without
+// a shape has no row.
+func (q *Queries) TripShapes(ctx context.Context, tripIds []string) ([]TripShapesRow, error) {
+	rows, err := q.db.Query(ctx, tripShapes, tripIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TripShapesRow{}
+	for rows.Next() {
+		var i TripShapesRow
+		if err := rows.Scan(
+			&i.TripID,
+			&i.ShapeID,
+			&i.Lats,
+			&i.Lons,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const tripStopPoints = `-- name: TripStopPoints :many
+SELECT st.trip_id, st.stop_sequence, s.stop_lat::double precision AS lat, s.stop_lon::double precision AS lng
+FROM gtfs.stop_times st
+JOIN gtfs.stops s ON s.stop_id = st.stop_id
+WHERE st.trip_id = ANY($1::text[]) AND s.stop_lat IS NOT NULL AND s.stop_lon IS NOT NULL
+ORDER BY st.trip_id, st.stop_sequence
+`
+
+type TripStopPointsRow struct {
+	TripID       string
+	StopSequence int32
+	Lat          float64
+	Lng          float64
+}
+
+// All stops of the trips with coordinates, in travel order (task 11.5): the
+// stops are placed on the line from the trip's start, so a loop or ring is
+// not mistaken for its other pass (DATA_MODEL §7 #36).
+func (q *Queries) TripStopPoints(ctx context.Context, tripIds []string) ([]TripStopPointsRow, error) {
+	rows, err := q.db.Query(ctx, tripStopPoints, tripIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TripStopPointsRow{}
+	for rows.Next() {
+		var i TripStopPointsRow
+		if err := rows.Scan(
+			&i.TripID,
+			&i.StopSequence,
+			&i.Lat,
+			&i.Lng,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const vehicleRoutes = `-- name: VehicleRoutes :many
+SELECT route_id,
+       coalesce(agency_id, '')::text AS agency_id,
+       coalesce(route_short_name, '')::text AS line,
+       route_type,
+       coalesce(route_color, '')::text AS route_color
+FROM gtfs.routes
+`
+
+type VehicleRoutesRow struct {
+	RouteID    string
+	AgencyID   string
+	Line       string
+	RouteType  int32
+	RouteColor string
+}
+
+// Every route with what a vehicle shows (task 11.2): line, mode input and
+// colour input. Loaded once per schedule.
+func (q *Queries) VehicleRoutes(ctx context.Context) ([]VehicleRoutesRow, error) {
+	rows, err := q.db.Query(ctx, vehicleRoutes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []VehicleRoutesRow{}
+	for rows.Next() {
+		var i VehicleRoutesRow
+		if err := rows.Scan(
+			&i.RouteID,
+			&i.AgencyID,
+			&i.Line,
+			&i.RouteType,
+			&i.RouteColor,
 		); err != nil {
 			return nil, err
 		}

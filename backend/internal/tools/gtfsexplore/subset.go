@@ -12,7 +12,8 @@ import (
 
 // subset writes a small but real GTFS zip: every trip that serves a pole
 // within radius of the center (or another pole of the same station), kept
-// whole with all its stop times, stops, route, agency and calendar rows.
+// whole with all its stop times, stops, route, agency and calendar rows and
+// its shape (task 11.5).
 // Used as a test fixture that matches the trimmed GTFS-RT samples.
 func subset(w *printer, zipPath, dst string, lat, lon, radius float64) error {
 	z, err := zip.OpenReader(zipPath)
@@ -60,6 +61,7 @@ func subset(w *printer, zipPath, dst string, lat, lon, radius float64) error {
 	defer out.abort()
 
 	keepStops, keepRoutes, keepServices, keepAgencies := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
+	keepShapes := map[string]bool{}
 	var parents map[string]bool // parent stations of kept poles
 	steps := []struct {
 		file string
@@ -78,8 +80,12 @@ func subset(w *printer, zipPath, dst string, lat, lon, radius float64) error {
 			}
 			keepRoutes[get("route_id")] = true
 			keepServices[get("service_id")] = true
+			if id := get("shape_id"); id != "" {
+				keepShapes[id] = true
+			}
 			return true
 		}},
+		{"shapes.txt", func(get func(string) string) bool { return keepShapes[get("shape_id")] }},
 		{"routes.txt", func(get func(string) string) bool {
 			if !keepRoutes[get("route_id")] {
 				return false

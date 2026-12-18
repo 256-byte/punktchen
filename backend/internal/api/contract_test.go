@@ -170,7 +170,7 @@ func TestContract(t *testing.T) {
 
 	serve := func(snaps transit.Snapshots) string {
 		p := transit.NewProvider(pool, snaps)
-		reg, err := layer.NewRegistry(p, toilets, fountains)
+		reg, err := layer.NewRegistry(p, toilets, fountains, transit.NewVehiclesProvider(pool, p))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -193,8 +193,36 @@ func TestContract(t *testing.T) {
 	}{
 		{"health", live, "/v1/health", 200, nil},
 		{"layers", live, "/v1/layers", 200, func(t *testing.T, body map[string]any) {
-			if n := len(body["layers"].([]any)); n != 3 {
-				t.Errorf("%d layers, want transit, toilets, fountains", n)
+			if n := len(body["layers"].([]any)); n != 4 {
+				t.Errorf("%d layers, want transit, toilets, fountains, vehicles", n)
+			}
+		}},
+		// Task 11.2: the vehicles approaching the poles within 1 km, timetable
+		// only here (no realtime in this test).
+		{"nearby vehicles", live, "/v1/nearby?lat=52.5427&lng=13.366&layers=transit,vehicles", 200, func(t *testing.T, body map[string]any) {
+			layers := body["layers"].(map[string]any)
+			features := layers["vehicles"].(map[string]any)["features"].([]any)
+			if len(features) == 0 || len(features) > 40 {
+				t.Fatalf("%d vehicles, want 1..40", len(features))
+			}
+			for _, f := range features {
+				v := f.(map[string]any)
+				if v["source"] != "scheduled" || v["id"] != v["serviceDate"].(string)+"/"+v["tripId"].(string) {
+					t.Errorf("vehicle %v", v)
+				}
+			}
+			metas := body["meta"].(map[string]any)["layers"].(map[string]any)
+			tv, vv := metas["transit"].(map[string]any)["version"], metas["vehicles"].(map[string]any)["version"]
+			if tv != vv {
+				t.Errorf("vehicles version %v, transit %v: want the same snapshot", vv, tv)
+			}
+		}},
+		{"nearby vehicles without snapshot: layer down", empty, "/v1/nearby?lat=52.5427&lng=13.366&layers=vehicles", 200, func(t *testing.T, body map[string]any) {
+			if _, ok := body["layers"].(map[string]any)["vehicles"]; ok {
+				t.Error("vehicles payload without a snapshot")
+			}
+			if st := body["meta"].(map[string]any)["layers"].(map[string]any)["vehicles"].(map[string]any)["status"]; st != "down" {
+				t.Errorf("status %v, want down", st)
 			}
 		}},
 		{"nearby all layers", live, "/v1/nearby?lat=52.5427&lng=13.366&layers=transit,toilets,fountains", 200, func(t *testing.T, body map[string]any) {
@@ -325,6 +353,7 @@ func TestContract(t *testing.T) {
 	for _, path := range []string{
 		"/v1/nearby?lat=52.5427&lng=13.366", "/v1/stations/de:11000:900009104",
 		"/v1/nearby?lat=52.5427&lng=13.366&layers=toilets,fountains",
+		"/v1/nearby?lat=52.5427&lng=13.366&layers=vehicles",
 	} {
 		t.Run("revalidate "+path, func(t *testing.T) {
 			status, h, _ := c.getWith(t, live, path, nil)

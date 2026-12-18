@@ -27,6 +27,30 @@ export interface Region {
   longitudeDelta: number;
 }
 
+/** A latitude/longitude box (degrees). */
+export interface Bounds {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+
+/** The region's box, grown by `margin` of its span on every side. */
+export function regionBounds(r: Region, margin = 0): Bounds {
+  const lat = r.latitudeDelta * (0.5 + margin);
+  const lng = r.longitudeDelta * (0.5 + margin);
+  return {
+    south: r.latitude - lat,
+    west: r.longitude - lng,
+    north: r.latitude + lat,
+    east: r.longitude + lng,
+  };
+}
+
+export function inBounds(b: Bounds, p: LatLng): boolean {
+  return p.lat >= b.south && p.lat <= b.north && p.lng >= b.west && p.lng <= b.east;
+}
+
 /** Metres per degree of latitude. */
 const METERS_PER_DEGREE = (EARTH_RADIUS_M * Math.PI) / 180;
 
