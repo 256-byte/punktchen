@@ -8,6 +8,7 @@ import { createApiClient, type ApiClientOptions } from '@/api/client';
 import type { NearbyResponse } from '@/api/nearby';
 import type { Vehicle } from '@/layers/vehicles/VehicleMarker';
 import { createLocationStore } from '@/state/location';
+import { viewportStore } from '@/state/viewport';
 import { MapScreen } from '@/ui/MapScreen';
 
 import { regionMoves } from './maps-mock';
@@ -92,6 +93,9 @@ async function renderMap() {
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW, advanceTimers: true });
+  // RN's AccessibilityInfo is a jest.fn: a spy's mockResolvedValue outlives
+  // restoreAllMocks, so every test sets it.
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   requests = [];
   regionMoves.length = 0;
   body = nearby([
@@ -107,6 +111,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  viewportStore.setState({ bounds: null });
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -153,6 +158,31 @@ describe('vehicles layer on the map (task 11.4)', () => {
     });
     expect(regionMoves.length).toBeGreaterThan(0);
     expect(regionMoves.every((m) => m.kind === 'set')).toBe(true);
+  });
+
+  it('animates only the vehicles on screen', async () => {
+    await renderMap();
+    await waitFor(() => expect(screen.getAllByTestId('vehicle-marker')).toHaveLength(2));
+    // The map looks at Spandau: the vehicles near Alexanderplatz are put in
+    // place each second, not animated.
+    viewportStore
+      .getState()
+      .setRegion({ latitude: 52.535, longitude: 13.2, latitudeDelta: 0.02, longitudeDelta: 0.03 });
+    regionMoves.length = 0;
+    await act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(regionMoves.length).toBeGreaterThan(0);
+    expect(regionMoves.every((m) => m.kind === 'set')).toBe(true);
+    // Back to Alexanderplatz: they glide again.
+    viewportStore
+      .getState()
+      .setRegion({ latitude: 52.52, longitude: 13.405, latitudeDelta: 0.02, longitudeDelta: 0.03 });
+    regionMoves.length = 0;
+    await act(async () => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(regionMoves.some((m) => m.kind === 'timing')).toBe(true);
   });
 
   it('switches the layer off and on without a new request', async () => {

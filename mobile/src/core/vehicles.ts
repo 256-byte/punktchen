@@ -236,8 +236,12 @@ export const REDUCED_MOTION_STEP_MS = 5 * SECOND;
  * - `glide`: animate from where it is to `lat`/`lng` over `durationMs`
  *   (where it will be one step later, so the motion has no pauses);
  * - `jump`: put it there at once: first step, after a long gap (timers do
- *   not run in the background), or Reduce Motion (positions every 5 s).
+ *   not run in the background), Reduce Motion (positions every 5 s), or
+ *   off screen: neither where it is nor where it goes is `onScreen`
+ *   (an animation nobody sees costs the JS thread ~60 frames a second;
+ *   a jump costs one update).
  * `lastStep`: the time of the previous step, null for the first.
+ * `onScreen`: missing = every place is on screen.
  */
 export type VehicleStep =
   { kind: 'hide' } | (LatLng & { kind: 'glide'; durationMs: number }) | (LatLng & { kind: 'jump' });
@@ -247,6 +251,7 @@ export function vehicleStep(
   now: number,
   lastStep: number | null,
   reduceMotion: boolean,
+  onScreen?: (p: LatLng) => boolean,
 ): VehicleStep {
   const here = positionAt(path, now);
   if (here.kind === 'before' || here.kind === 'after') {
@@ -262,6 +267,9 @@ export function vehicleStep(
   }
   const ahead = positionAt(path, now + VEHICLE_STEP_MS);
   const to = ahead.kind === 'at' || ahead.kind === 'moving' ? ahead : path[path.length - 1]!;
+  if (onScreen && !onScreen(here) && !onScreen(to)) {
+    return { kind: 'jump', lat: here.lat, lng: here.lng };
+  }
   return { kind: 'glide', lat: to.lat, lng: to.lng, durationMs: VEHICLE_STEP_MS };
 }
 

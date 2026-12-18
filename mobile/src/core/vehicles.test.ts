@@ -242,6 +242,17 @@ describe('vehicleStep', () => {
     expect(glide.lng).toBeCloseTo(ahead.lng, 9);
   });
 
+  it('jumps without animating while off screen, glides when it is or comes on screen', () => {
+    const off = () => false;
+    expect(vehicleStep(path, at(90), at(89), false, off)).toMatchObject({ kind: 'jump' });
+    expect(vehicleStep(path, at(90), at(89), false, () => true)).toMatchObject({ kind: 'glide' });
+    // Only where it goes is on screen: it glides into view.
+    const here = positionAt(path, at(90));
+    if (here.kind !== 'moving') throw new Error(here.kind);
+    const entering = (p: { lng: number }) => p.lng > here.lng;
+    expect(vehicleStep(path, at(90), at(89), false, entering)).toMatchObject({ kind: 'glide' });
+  });
+
   it('glides into the last stop instead of stopping short of it', () => {
     expect(vehicleStep(path, at(269.5), at(268.5), false)).toMatchObject({ kind: 'glide', ...C });
   });

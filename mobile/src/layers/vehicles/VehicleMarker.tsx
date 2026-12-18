@@ -4,9 +4,11 @@ import { AnimatedRegion, type MapMarkerProps, MarkerAnimated } from 'react-nativ
 
 import type { components } from '@/api/schema.gen';
 import { badgeColor, textColorOn } from '@/core/directions';
+import { inBounds, type LatLng } from '@/core/geo';
 import { isOnMap, parsePath, positionAt, type TimedStop, vehicleStep } from '@/core/vehicles';
 import { useReduceMotion } from '@/lib/reduceMotion';
 import { type ClockStore, clockStore, useNow } from '@/state/clock';
+import { type ViewportStore, viewportStore } from '@/state/viewport';
 import { themedStyles } from '@/ui/theme';
 
 export type Vehicle = components['schemas']['Vehicle'];
@@ -28,23 +30,34 @@ const AnimatedMarker = MarkerAnimated as unknown as ComponentType<
 
 /**
  * One vehicle at its estimated position (ADR-0011): drawn only while it is
- * on its path, moved on every clock tick (task 11.3: AnimatedRegion).
+ * on its path, moved on every clock tick (task 11.3: AnimatedRegion);
+ * animated only while on screen (`viewport`), else put in place each tick.
  */
 export function VehicleMarker({
   feature,
   onPress,
   clock = clockStore,
+  viewport = viewportStore,
 }: {
   feature: Vehicle;
   onPress: (feature: Vehicle) => void;
   clock?: ClockStore;
+  viewport?: ViewportStore;
 }) {
   const path = useMemo(() => parsePath(feature.path), [feature.path]);
   const shown = useNow((now) => path !== null && isOnMap(path, now), clock);
   if (!path || !shown) {
     return null;
   }
-  return <MovingMarker feature={feature} path={path} onPress={onPress} clock={clock} />;
+  return (
+    <MovingMarker
+      feature={feature}
+      path={path}
+      onPress={onPress}
+      clock={clock}
+      viewport={viewport}
+    />
+  );
 }
 
 function MovingMarker({
@@ -52,11 +65,13 @@ function MovingMarker({
   path,
   onPress,
   clock,
+  viewport,
 }: {
   feature: Vehicle;
   path: TimedStop[];
   onPress: (feature: Vehicle) => void;
   clock: ClockStore;
+  viewport: ViewportStore;
 }) {
   const reduceMotion = useReduceMotion();
   const [region] = useState(() => {
@@ -75,7 +90,9 @@ function MovingMarker({
   useEffect(() => {
     let last: number | null = null;
     const step = (now: number) => {
-      const s = vehicleStep(path, now, last, reduceMotion);
+      const b = viewport.getState().bounds;
+      const onScreen = b ? (p: LatLng) => inBounds(b, p) : undefined;
+      const s = vehicleStep(path, now, last, reduceMotion, onScreen);
       last = now;
       if (s.kind === 'hide') {
         return;
@@ -104,7 +121,7 @@ function MovingMarker({
       unsubscribe();
       region.stopAnimation(() => {});
     };
-  }, [path, reduceMotion, region, clock]);
+  }, [path, reduceMotion, region, clock, viewport]);
 
   return (
     <AnimatedMarker
