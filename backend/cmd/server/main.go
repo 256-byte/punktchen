@@ -150,10 +150,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg config.Config) error {
 	status := static.NewStatus(pool, static.SourceGTFS)
 	scheduler := static.NewScheduler(static.SchedulerConfig{
 		Hour: cfg.GTFSImportTime.Hour, Minute: cfg.GTFSImportTime.Minute, Loc: platform.Berlin,
+		LastCheck: func(ctx context.Context) (*time.Time, error) { return il.LastCheck(ctx, static.SourceGTFS) },
 	}, runImport, status.Current, static.NewMetrics(metrics), importLog)
 
 	// Amenity layers (ADR-0010): toilets and drinking fountains from the
-	// Geoportal Berlin WFS, imported at startup when empty and daily.
+	// Geoportal Berlin WFS, imported at startup when empty or over a day old,
+	// and daily.
 	amenityLog := log.With("component", "amenities")
 	amenityCfg := amenities.Config{UserAgent: userAgent(), Scope: cfg.ScopeBBox}
 	toilets, err := amenities.NewImporter(pool, amenities.Toilets(cfg.ToiletsURL), amenityCfg, il, amenityLog)

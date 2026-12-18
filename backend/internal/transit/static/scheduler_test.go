@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"testing"
 	"time"
 
@@ -48,16 +49,27 @@ type schedTest struct {
 	waits chan time.Duration
 	fire  chan time.Time
 	runs  chan chan error // each run waits for the test to answer
+	wake  chan time.Duration
 	done  chan struct{}
 	stop  context.CancelFunc
 	reg   *prometheus.Registry
+
+	mu        sync.Mutex
+	lastCheck *time.Time // what LastCheck returns
 }
 
 func newSchedTest(t *testing.T, hasData bool) *schedTest {
+	return newSchedTestChecked(t, hasData, berlinAt(2026, 11, 9, 3, 31)) // fresh
+}
+
+// newSchedTestChecked starts a scheduler at 12:00 Berlin whose schedule was
+// last confirmed at lastCheck (nil: never).
+func newSchedTestChecked(t *testing.T, hasData bool, lastCheck *time.Time) *schedTest {
 	st := &schedTest{
 		t: t, now: time.Date(2026, 11, 9, 12, 0, 0, 0, platform.Berlin),
-		waits: make(chan time.Duration, 10), fire: make(chan time.Time),
+		waits: make(chan time.Duration, 10), fire: make(chan time.Time), wake: make(chan time.Duration),
 		runs: make(chan chan error), done: make(chan struct{}), reg: prometheus.NewRegistry(),
+		lastCheck: lastCheck,
 	}
 	run := func(ctx context.Context) (*Outcome, error) {
 		answer := make(chan error)
@@ -69,12 +81,22 @@ func newSchedTest(t *testing.T, hasData bool) *schedTest {
 		if err := <-answer; err != nil {
 			return nil, err
 		}
+		st.mu.Lock()
+		now := st.now
+		st.lastCheck = &now
+		st.mu.Unlock()
 		return &Outcome{ImportID: 1, Changed: true}, nil
 	}
-	st.s = NewScheduler(SchedulerConfig{Hour: 3, Minute: 30, Loc: platform.Berlin}, run,
+	lastCheckFn := func(context.Context) (*time.Time, error) {
+		st.mu.Lock()
+		defer st.mu.Unlock()
+		return st.lastCheck, nil
+	}
+	st.s = NewScheduler(SchedulerConfig{Hour: 3, Minute: 30, Loc: platform.Berlin, LastCheck: lastCheckFn}, run,
 		func(context.Context) (bool, error) { return hasData, nil }, NewMetrics(st.reg), slog.New(slog.DiscardHandler))
-	st.s.now = func() time.Time { return st.now }
+	st.s.now = func() time.Time { st.mu.Lock(); defer st.mu.Unlock(); return st.now }
 	st.s.after = func(d time.Duration) <-chan time.Time { st.waits <- d; return st.fire }
+	st.s.wakes = func(context.Context) <-chan time.Duration { return st.wake }
 	ctx, cancel := context.WithCancel(context.Background())
 	st.stop = cancel
 	go func() { defer close(st.done); st.s.Run(ctx) }()
@@ -102,6 +124,23 @@ func (st *schedTest) expectWait() time.Duration {
 	case <-time.After(5 * time.Second):
 		st.t.Fatal("scheduler is not waiting")
 		return 0
+	}
+}
+
+// setNow moves the fake wall clock.
+func (st *schedTest) setNow(t time.Time) {
+	st.mu.Lock()
+	st.now = t
+	st.mu.Unlock()
+}
+
+// expectNoRun fails if an import starts within a short while.
+func (st *schedTest) expectNoRun() {
+	st.t.Helper()
+	select {
+	case <-st.runs:
+		st.t.Fatal("unexpected import run")
+	case <-time.After(50 * time.Millisecond):
 	}
 }
 
@@ -192,5 +231,73 @@ func TestSchedulerStopsWithContext(t *testing.T) {
 	case <-st.done:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run did not return after cancel")
+	}
+}
+
+// berlinAt is a time in Berlin (test helper).
+func berlinAt(year int, month time.Month, day, hour, minute int) *time.Time {
+	t := time.Date(year, month, day, hour, minute, 0, 0, platform.Berlin)
+	return &t
+}
+
+func TestSchedulerCatchesUpAtStartupWhenStale(t *testing.T) {
+	// The PC was off at 03:30 for weeks: last confirmed 2026-11-01.
+	st := newSchedTestChecked(t, true, berlinAt(2026, 11, 1, 3, 31))
+	st.expectRun(nil)
+	if d := st.expectWait(); d != 15*time.Hour+30*time.Minute {
+		t.Fatalf("wait %s after the catch-up, want the daily slot", d)
+	}
+	if st.count(TriggerCatchUp, resultSucceeded) != 1 {
+		t.Fatal("catch-up run not counted")
+	}
+}
+
+func TestSchedulerCatchesUpWhenNeverConfirmed(t *testing.T) {
+	st := newSchedTestChecked(t, true, nil)
+	st.expectRun(nil)
+	st.expectWait()
+	if st.count(TriggerCatchUp, resultSucceeded) != 1 {
+		t.Fatal("catch-up run not counted")
+	}
+}
+
+func TestSchedulerWaitsWhenFresh(t *testing.T) {
+	// Confirmed at today's 03:30 slot: nothing to catch up.
+	st := newSchedTestChecked(t, true, berlinAt(2026, 11, 9, 3, 31))
+	if d := st.expectWait(); d != 15*time.Hour+30*time.Minute {
+		t.Fatalf("wait %s, want the daily slot", d)
+	}
+	st.expectNoRun()
+}
+
+func TestSchedulerCatchesUpAfterWake(t *testing.T) {
+	st := newSchedTestChecked(t, true, berlinAt(2026, 11, 9, 3, 31))
+	st.expectWait() // 12:00 → 03:30 tomorrow
+
+	// A short nap: still fresh, only a new plan from the new time.
+	st.setNow(time.Date(2026, 11, 9, 18, 0, 0, 0, platform.Berlin))
+	st.wake <- 6 * time.Hour
+	if d := st.expectWait(); d != 9*time.Hour+30*time.Minute {
+		t.Fatalf("wait %s after a nap, want 9h30m to the slot", d)
+	}
+	st.expectNoRun()
+
+	// Asleep through the 03:30 slot until 09:00 the day after: catch up.
+	st.setNow(time.Date(2026, 11, 10, 9, 0, 0, 0, platform.Berlin))
+	st.wake <- 15 * time.Hour
+	st.expectRun(nil)
+	if d := st.expectWait(); d != 18*time.Hour+30*time.Minute {
+		t.Fatalf("wait %s after the catch-up, want 18h30m to the slot", d)
+	}
+	if st.count(TriggerCatchUp, resultSucceeded) != 1 {
+		t.Fatal("catch-up run not counted")
+	}
+}
+
+func TestSchedulerCatchUpFailureRetries(t *testing.T) {
+	st := newSchedTestChecked(t, true, berlinAt(2026, 11, 1, 3, 31))
+	st.expectRun(errors.New("upstream down"))
+	if d := st.expectWait(); d != DefaultRetryAfter {
+		t.Fatalf("wait %s after a failed catch-up, want %s", d, DefaultRetryAfter)
 	}
 }

@@ -123,6 +123,7 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 | 2026-11-19 | Phase 10 (satellite 3D + snow) added: Apple flyover / Google satellite via `mapType`, snow as a screen-space layer above the map; no new data source, no backend change. Weather-driven snow and our own Berlin imagery/3D stay under "Later" — user decision | — (no architecture change) |
 | 2026-12-17 | Phase 10 paused (10.1, 10.3 open), its branch merged; Phase 11 active — user decision | — |
 | 2026-12-17 | Phase 11 (approaching vehicles, estimated positions) added; ADR-0011 accepted: 1 km vehicle area, timetable-only vehicles dimmed, U-Bahn drawn normally — user decisions | ADR-0011 |
+| 2026-12-18 | Exception to "stay in the current phase": catch-up fix for the GTFS and amenity schedulers (import at startup / after a wake-up when last confirmed > 24 h ago) in its own PR during Phase 11 — user-approved | — (ARCHITECTURE §3.1, §3.8) |
 | 2026-12-17 | Snow effect dropped (10.2 and the weather-driven snow under "Later"): the user did not like how it looked on the phone. Map type switching stays; for now as the dev panel, so the user can switch freely | — |
 
 ## Open questions
@@ -144,11 +145,18 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Next:
 -->
 
+### 2026-12-18 — fix: catch up stale imports (outside Phase 11, user-approved)
+- Problem: the dev PC is often off at 03:30, and the scheduler imported at startup only when the database was empty. On 2026-12-17 the Compose db still had the 2026-11-30 feed (last attempt 2026-12-01), and only 6 % of departures at Alexanderplatz matched realtime (VBB's GTFS-RT uses the new feed's trip ids).
+- Done: `static.Scheduler` and `amenities.Scheduler` import at once at startup and after a wake-up when the last `succeeded`/`skipped` attempt is over 24 h old (`platform.Overdue`, trigger `catch_up`); wake-ups from `platform.ClockJumps` (wall clock vs. one-minute ticker, jump > 5 min). `importlog.Log.LastCheck`, `SchedulerConfig.LastCheck` (GTFS), `Job.LastCheck` (amenities). ARCHITECTURE §3.1, §3.8.
+- Tests: fake clock + fake status: stale → catch-up at startup, never confirmed → import, fresh → wait for the slot, wake while fresh → new plan only, wake after the slot → catch-up, failed catch-up → retry in 1 h (both schedulers); `Overdue`, `ClockJumps` unit tests; `LastCheck` against PostGIS (skipped counts, failed does not). Backend tests, vet, golangci-lint pass.
+- New deps: none.
+- Next: Phase 11 goes on (11.0–11.2 were on the phase branch then).
+
 ### 2026-12-17 — task 11.2
 - Done: contract 0.1.0 → 0.2.0 (compatible: new layer id `vehicles`, schemas `VehiclesLayer`, `Vehicle`, `PathStop`; old app builds never ask for it). Generated Go + TS. `transit.VehiclesProvider` (ARCHITECTURE §3.9): 1 km area from in-memory pole coordinates, routes and poles loaded once per schedule (new sqlc queries `VehicleRoutes`, `ScopePoles`), version/health = transit's; mapped in `api/layers.go`, registered in `cmd/server`. Headsigns drop " (Berlin)" like the transit layer.
 - Tests: contract test (layers list, `layers=transit,vehicles` validated, same version as transit, `down` without a snapshot, ETag/304 revalidation); provider golden `vehicles-wedding-1km.golden.json` (Tuesday 17:00, 40 vehicles, 201 path stops, 38.5 KB / 3.7 KB gzip), same answer from one snapshot, static data reloaded after a new import. Backend tests, vet, golangci-lint; mobile typecheck, lint, Vitest, Jest pass. No persist buster needed (additive).
 - Measured on the Compose stack (full feed, Thursday ~23:20): Wedding 24 vehicles 2.9 KB gzip, Alexanderplatz 40 vehicles 4.2 KB gzip (transit layer there 6.4 KB), at most 10–11 stops per path → no trimming (open point from 11.1 closed).
-- Found (not part of this task): the dev database still had the schedule of 2026-11-30. The GTFS import runs at 03:30 or at startup only when the database is empty; with the PC off at night, nothing had been imported for 16 days, and only 6 % of the departures at Alexanderplatz matched realtime (17 of 268). After `POST /internal/import`: 105 of 248 departures realtime, 31 of 40 vehicles. Proposed as a separate task (catch up a missed daily import at startup).
+- Found (not part of this task): the dev database still had the schedule of 2026-11-30. The GTFS import runs at 03:30 or at startup only when the database is empty; with the PC off at night, nothing had been imported for 16 days, and only 6 % of the departures at Alexanderplatz matched realtime (17 of 268). After `POST /internal/import`: 105 of 248 departures realtime, 31 of 40 vehicles. Fixed separately in #63 (catch-up import, entry above).
 - New deps: none.
 - Next: 11.3.
 

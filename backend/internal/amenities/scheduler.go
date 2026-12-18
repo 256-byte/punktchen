@@ -16,6 +16,7 @@ type Trigger string
 
 const (
 	TriggerStartup   Trigger = "startup"   // a dataset has no rows
+	TriggerCatchUp   Trigger = "catch_up"  // last confirmed over a day ago (machine off or asleep at the slot)
 	TriggerScheduled Trigger = "scheduled" // daily run
 	TriggerRetry     Trigger = "retry"     // after a failed run
 	TriggerManual    Trigger = "manual"    // POST /internal/import (dev)
@@ -36,6 +37,9 @@ const DefaultRetryAfter = time.Hour
 type Job interface {
 	Source() string
 	Empty(ctx context.Context) (bool, error)
+	// LastCheck is when the dataset was last confirmed current
+	// (importlog.Log.LastCheck), nil when never.
+	LastCheck(ctx context.Context) (*time.Time, error)
 	Run(ctx context.Context, force bool) (Result, error)
 }
 
@@ -49,8 +53,10 @@ type SchedulerConfig struct {
 	AfterRun func(ctx context.Context, source string)
 }
 
-// Scheduler imports every dataset at startup when it has no rows, daily at
-// the configured time, an hour after a failed run, and on demand (ADR-0010).
+// Scheduler imports every dataset at startup when it has no rows, at startup
+// and after a wake-up when it was last confirmed over a day ago (catch-up,
+// ARCHITECTURE §3.1), daily at the configured time, an hour after a failed
+// run, and on demand (ADR-0010).
 // The datasets run one after the other; each is small (DATA_MODEL §7 #34).
 type Scheduler struct {
 	cfg     SchedulerConfig
@@ -60,6 +66,7 @@ type Scheduler struct {
 
 	now   func() time.Time
 	after func(time.Duration) <-chan time.Time
+	wakes func(ctx context.Context) <-chan time.Duration // platform.ClockJumps
 
 	trigger chan struct{}
 	running atomic.Bool
@@ -75,7 +82,7 @@ func NewScheduler(cfg SchedulerConfig, jobs []Job, m *Metrics, log *slog.Logger)
 	}
 	return &Scheduler{
 		cfg: cfg, jobs: jobs, metrics: m, log: log,
-		now: time.Now, after: time.After,
+		now: time.Now, after: time.After, wakes: platform.ClockJumps,
 		trigger: make(chan struct{}, 1),
 	}
 }
@@ -97,6 +104,7 @@ func (s *Scheduler) Trigger() bool {
 // Run blocks until ctx is done.
 func (s *Scheduler) Run(ctx context.Context) {
 	failed := !s.runAll(ctx, TriggerStartup, true)
+	wakes := s.wakes(ctx)
 	for {
 		daily := platform.NextDaily(s.now(), s.cfg.Hour, s.cfg.Minute, s.cfg.Loc)
 		next, why := daily, TriggerScheduled
@@ -111,15 +119,23 @@ func (s *Scheduler) Run(ctx context.Context) {
 			failed = !s.runAll(ctx, why, false)
 		case <-s.trigger:
 			failed = !s.runAll(ctx, TriggerManual, false)
+		case jump := <-wakes:
+			// The timer runs on the monotonic clock, which stood still while
+			// asleep: catch up what is overdue, then plan again.
+			s.log.Info("wall clock jumped ahead (machine woke up?)", "jump", jump.Round(time.Second).String())
+			if !s.runAll(ctx, TriggerCatchUp, true) {
+				failed = true
+			}
 		}
 	}
 }
 
 // runAll runs the jobs and reports whether all ended without error. With
-// onlyEmpty (startup) only datasets without rows run. A dataset without rows
-// is always forced: its last answer may be unchanged while the table was
-// emptied (e.g. a restored database).
-func (s *Scheduler) runAll(ctx context.Context, why Trigger, onlyEmpty bool) bool {
+// catchUp (startup, wake-up) only datasets without rows or last confirmed
+// over a day ago run; the overdue ones count as TriggerCatchUp. A dataset
+// without rows is always forced: its last answer may be unchanged while the
+// table was emptied (e.g. a restored database).
+func (s *Scheduler) runAll(ctx context.Context, why Trigger, catchUp bool) bool {
 	s.running.Store(true)
 	defer s.running.Store(false)
 	ok := true
@@ -127,14 +143,19 @@ func (s *Scheduler) runAll(ctx context.Context, why Trigger, onlyEmpty bool) boo
 		if ctx.Err() != nil {
 			return ok
 		}
-		log := s.log.With("source", j.Source(), "trigger", string(why))
+		label := why
+		log := s.log.With("source", j.Source(), "trigger", string(label))
 		empty, err := j.Empty(ctx)
 		if err != nil {
 			log.Error("cannot count stored rows; importing", "error", err.Error())
 			empty = true
 		}
-		if onlyEmpty && !empty {
-			continue
+		if catchUp && !empty {
+			if !s.overdue(ctx, j, log) {
+				continue
+			}
+			label = TriggerCatchUp
+			log = s.log.With("source", j.Source(), "trigger", string(label))
 		}
 		res, err := j.Run(ctx, empty)
 		result := resultSkipped
@@ -147,12 +168,32 @@ func (s *Scheduler) runAll(ctx context.Context, why Trigger, onlyEmpty bool) boo
 		case res.Changed:
 			result = resultSucceeded
 		}
-		s.metrics.observe(j.Source(), why, result, res.Rows, s.now())
+		s.metrics.observe(j.Source(), label, result, res.Rows, s.now())
 		if s.cfg.AfterRun != nil {
 			s.cfg.AfterRun(ctx, j.Source())
 		}
 	}
 	return ok
+}
+
+// overdue reports whether dataset j was last confirmed over a day ago
+// (platform.Overdue). If the check fails, it is (one run too many is cheap:
+// the answer's SHA-256 skips an unchanged dataset).
+func (s *Scheduler) overdue(ctx context.Context, j Job, log *slog.Logger) bool {
+	last, err := j.LastCheck(ctx)
+	if err != nil {
+		log.Error("cannot read the last check; importing", "error", err.Error())
+		return true
+	}
+	if !platform.Overdue(last, s.now()) {
+		return false
+	}
+	if last == nil {
+		log.Info("dataset never confirmed current; importing now")
+	} else {
+		log.Info("dataset last confirmed over a day ago; importing now", "checked_at", last.Format(time.RFC3339))
+	}
+	return true
 }
 
 // Metrics of the amenity imports (ARCHITECTURE §3.7).

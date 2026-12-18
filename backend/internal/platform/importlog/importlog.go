@@ -49,6 +49,20 @@ func (l *Log) LastSuccessful(ctx context.Context, source string) (*queries.MetaF
 	return &row, nil
 }
 
+// LastCheck returns when source was last confirmed current: the newest
+// attempt that imported it or found it unchanged; nil if none. The
+// schedulers import at once when it is older than a day (catch-up).
+func (l *Log) LastCheck(ctx context.Context, source string) (*time.Time, error) {
+	at, err := l.q.LastScheduleCheck(ctx, source)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("last check of %s: %w", source, err)
+	}
+	return at, nil
+}
+
 // Start opens a "running" attempt before anything is downloaded.
 func (l *Log) Start(ctx context.Context, source, url string) (int64, error) {
 	id, err := l.q.StartFeedImport(ctx, queries.StartFeedImportParams{Source: source, URL: url})

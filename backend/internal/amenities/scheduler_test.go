@@ -19,6 +19,7 @@ type fakeJob struct {
 	source string
 	mu     sync.Mutex
 	empty  bool
+	stale  bool // last confirmed weeks ago instead of at this morning's slot
 	err    error
 	runs   []bool // force flag of each run
 }
@@ -31,6 +32,20 @@ func (j *fakeJob) Empty(context.Context) (bool, error) {
 	return j.empty, nil
 }
 
+var (
+	freshCheck = time.Date(2026, 11, 18, 4, 16, 0, 0, platform.Berlin) // this morning's slot
+	staleCheck = time.Date(2026, 11, 1, 4, 16, 0, 0, platform.Berlin)
+)
+
+func (j *fakeJob) LastCheck(context.Context) (*time.Time, error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.stale {
+		return &staleCheck, nil
+	}
+	return &freshCheck, nil
+}
+
 func (j *fakeJob) Run(_ context.Context, force bool) (Result, error) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -38,7 +53,7 @@ func (j *fakeJob) Run(_ context.Context, force bool) (Result, error) {
 	if j.err != nil {
 		return Result{}, j.err
 	}
-	j.empty = false
+	j.empty, j.stale = false, false
 	return Result{ImportID: int64(len(j.runs)), Changed: true, Rows: 42}, nil
 }
 
@@ -54,6 +69,7 @@ type schedTest struct {
 	now    time.Time
 	waits  chan time.Duration
 	fire   chan time.Time
+	wake   chan time.Duration
 	done   chan struct{}
 	stop   context.CancelFunc
 	reg    *prometheus.Registry
@@ -65,13 +81,14 @@ type schedTest struct {
 func newSchedTest(t *testing.T, toilet, water *fakeJob) *schedTest {
 	st := &schedTest{
 		t: t, now: time.Date(2026, 11, 18, 12, 0, 0, 0, platform.Berlin),
-		waits: make(chan time.Duration, 10), fire: make(chan time.Time),
+		waits: make(chan time.Duration, 10), fire: make(chan time.Time), wake: make(chan time.Duration),
 		done: make(chan struct{}), reg: prometheus.NewRegistry(), toilet: toilet, water: water,
 	}
 	st.s = NewScheduler(SchedulerConfig{Hour: 4, Minute: 15, Loc: platform.Berlin},
 		[]Job{toilet, water}, NewMetrics(st.reg), slog.New(slog.DiscardHandler))
 	st.s.now = func() time.Time { return st.now }
 	st.s.after = func(d time.Duration) <-chan time.Time { st.waits <- d; return st.fire }
+	st.s.wakes = func(context.Context) <-chan time.Duration { return st.wake }
 	ctx, cancel := context.WithCancel(context.Background())
 	st.stop = cancel
 	go func() { defer close(st.done); st.s.Run(ctx) }()
@@ -177,5 +194,50 @@ func TestSchedulerStopsWithContext(t *testing.T) {
 	case <-st.done:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run did not return after cancel")
+	}
+}
+
+func TestSchedulerCatchesUpStaleDatasetsAtStartup(t *testing.T) {
+	// The PC was off at 04:15 for weeks: fountains last confirmed 2026-11-01.
+	toilet, water := &fakeJob{source: SourceToilets}, &fakeJob{source: SourceFountains, stale: true}
+	st := newSchedTest(t, toilet, water)
+	if d := st.expectWait(); d != toDaily {
+		t.Fatalf("wait %s, want %s", d, toDaily)
+	}
+	if got := water.forces(); len(got) != 1 || got[0] {
+		t.Fatalf("fountain runs %v, want one unforced catch-up run", got)
+	}
+	if got := toilet.forces(); len(got) != 0 {
+		t.Fatalf("toilet runs %v, want none (fresh)", got)
+	}
+	if st.count(SourceFountains, TriggerCatchUp, resultSucceeded) != 1 {
+		t.Fatal("catch-up run not counted")
+	}
+}
+
+func TestSchedulerCatchesUpAfterWake(t *testing.T) {
+	toilet, water := &fakeJob{source: SourceToilets}, &fakeJob{source: SourceFountains}
+	st := newSchedTest(t, toilet, water)
+	st.expectWait()
+
+	// Woke up, both still fresh: nothing runs, the wait is planned again.
+	st.wake <- time.Hour
+	if d := st.expectWait(); d != toDaily {
+		t.Fatalf("wait %s after a wake, want %s", d, toDaily)
+	}
+	if len(toilet.forces())+len(water.forces()) != 0 {
+		t.Fatal("fresh datasets imported after a wake")
+	}
+
+	// Asleep for days: both are overdue now.
+	for _, j := range []*fakeJob{toilet, water} {
+		j.mu.Lock()
+		j.stale = true
+		j.mu.Unlock()
+	}
+	st.wake <- 72 * time.Hour
+	st.expectWait()
+	if len(toilet.forces()) != 1 || len(water.forces()) != 1 || st.count(SourceToilets, TriggerCatchUp, resultSucceeded) != 1 {
+		t.Fatal("overdue datasets not caught up after a wake")
 	}
 }

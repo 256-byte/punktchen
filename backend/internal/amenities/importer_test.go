@@ -117,6 +117,9 @@ func TestImporter(t *testing.T) {
 	e := newImportEnv(t)
 	ctx := context.Background()
 	recorded := fixture(t, "toiletten-20261118.json")
+	if last, err := e.im.LastCheck(ctx); err != nil || last != nil {
+		t.Fatalf("LastCheck before any import = %v, %v; want nil", last, err)
+	}
 
 	// First import: all 525 rows, attempt succeeded with its row count.
 	e.wfs.set(http.StatusOK, recorded)
@@ -139,6 +142,10 @@ func TestImporter(t *testing.T) {
 	if st, _ := e.attempt(t, res.ImportID); st != importlog.StatusSkipped {
 		t.Fatalf("same body status %s", st)
 	}
+	skippedCheck, err := e.im.LastCheck(ctx) // a skipped run confirms too
+	if err != nil || skippedCheck == nil {
+		t.Fatalf("LastCheck after a skipped run = %v, %v", skippedCheck, err)
+	}
 
 	// Same features, new "timeStamp" (every real answer has its own): skipped.
 	restamped := strings.Replace(string(recorded), "\"timeStamp\":\"", "\"timeStamp\":\"1", 1)
@@ -159,6 +166,10 @@ func TestImporter(t *testing.T) {
 	e.wfs.set(http.StatusOK, firstN(t, recorded, 400))
 	if res, err = e.im.Run(ctx, false); err != nil || res.Rows != 400 || e.count(t) != 400 {
 		t.Fatalf("400 rows: %+v, %v, count %d", res, err, e.count(t))
+	}
+	confirmed, err := e.im.LastCheck(ctx)
+	if err != nil || confirmed == nil || !confirmed.After(*skippedCheck) {
+		t.Fatalf("LastCheck after the 400-row import = %v, %v", confirmed, err)
 	}
 
 	failures := []struct {
@@ -187,6 +198,11 @@ func TestImporter(t *testing.T) {
 				t.Fatalf("attempt = %s %v", st, msg)
 			}
 		})
+	}
+
+	// Failed attempts do not confirm the dataset (catch-up stays due).
+	if last, err := e.im.LastCheck(ctx); err != nil || last == nil || !last.Equal(*confirmed) {
+		t.Fatalf("LastCheck after failures = %v, %v; want the 400-row import %v", last, err, confirmed)
 	}
 
 	// After the failures the last successful import is still the 400-row
