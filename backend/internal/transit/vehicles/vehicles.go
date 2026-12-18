@@ -131,7 +131,8 @@ type Vehicle struct {
 
 // Stop of a path.
 type Stop struct {
-	StopID string
+	StopID   string
+	Sequence int32 // stop_sequence in the trip: where it is on the trip's shape
 	Point
 	Arrive, Depart time.Time
 }
@@ -247,7 +248,7 @@ func path(all []departures.Departure, inArea map[string]bool, q Query, cfg Confi
 		v.Realtime = v.Realtime || stops[i].Realtime
 	}
 	for i := a; i <= b; i++ {
-		v.Stops = append(v.Stops, Stop{StopID: stops[i].StopID, Point: points[i], Arrive: arr[i], Depart: dep[i]})
+		v.Stops = append(v.Stops, Stop{StopID: stops[i].StopID, Sequence: stops[i].StopSequence, Point: points[i], Arrive: arr[i], Depart: dep[i]})
 	}
 	return v, true
 }

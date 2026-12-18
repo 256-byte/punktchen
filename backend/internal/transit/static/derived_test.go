@@ -309,6 +309,41 @@ func TestWeddingSubset(t *testing.T) {
 		}
 	})
 
+	// Task 11.5: every shape of the subset as one simplified line; the raw
+	// points are gone.
+	t.Run("shapes simplified, raw points dropped", func(t *testing.T) {
+		shapes := scalar[int64](t, pool, `SELECT count(*) FROM gtfs_staging.shapes`)
+		used := scalar[int64](t, pool, `SELECT count(DISTINCT shape_id) FROM gtfs_staging.trips`)
+		if shapes == 0 || shapes != used {
+			t.Errorf("%d shapes, %d used by trips", shapes, used)
+		}
+		if n := scalar[int64](t, pool, `SELECT count(*) FROM gtfs_staging.shape_points`); n != 0 {
+			t.Errorf("%d raw shape points left", n)
+		}
+		points := scalar[int64](t, pool, `SELECT sum(cardinality(lats)) FROM gtfs_staging.shapes`)
+		if bad := scalar[int64](t, pool, `SELECT count(*) FROM gtfs_staging.shapes
+			WHERE cardinality(lats) < 2 OR cardinality(lats) <> cardinality(lons)`); bad != 0 {
+			t.Errorf("%d shapes with fewer than 2 points or unequal arrays", bad)
+		}
+		// 108,814 points in the subset's shapes.txt.
+		t.Logf("%d shapes, %d points after simplifying (108,814 before)", shapes, points)
+		if points >= 108_814 || points < 108_814/20 {
+			t.Errorf("%d points after simplifying, from 108,814", points)
+		}
+		// Ends stay where they were: the first point of a U6 shape is a real raw point near its terminus.
+		if far := scalar[float64](t, pool, `SELECT max(ST_Distance(
+				geography(ST_MakePoint(s.lons[1], s.lats[1])), geography(fs.geom::geometry)))
+			FROM gtfs_staging.trip_info ti
+			JOIN gtfs_staging.trips t USING (trip_id)
+			JOIN gtfs_staging.shapes s ON s.shape_id = t.shape_id
+			JOIN gtfs_staging.stop_times st ON st.trip_id = ti.trip_id AND st.stop_sequence = ti.first_stop_sequence
+			JOIN gtfs_staging.stops fs ON fs.stop_id = st.stop_id
+			JOIN gtfs_staging.routes r ON r.route_id = ti.route_id
+			WHERE r.route_short_name = 'U6'`); far > 200 {
+			t.Errorf("U6 shape starts %.0f m from its first stop", far)
+		}
+	})
+
 	t.Run("every trip of the GTFS-RT fixtures is in the subset", func(t *testing.T) {
 		files, err := filepath.Glob(filepath.Join("..", "..", "..", "testdata", "gtfsrt", "*-wedding.pb"))
 		if err != nil || len(files) == 0 {

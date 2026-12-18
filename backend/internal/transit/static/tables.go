@@ -31,6 +31,9 @@ type tableSpec struct {
 	cols  []column
 }
 
+// optionalFiles may be missing from the zip; their table stays empty.
+var optionalFiles = map[string]bool{"shapes.txt": true}
+
 // dbColumns lists the target columns; a kTime column fills two.
 func (t tableSpec) dbColumns() []string {
 	var out []string
@@ -80,6 +83,10 @@ var tables = []tableSpec{
 	}},
 	{"calendar_dates.txt", "calendar_dates", []column{
 		req("service_id", kText), req("date", kDate), req("exception_type", kInt),
+	}},
+	// Optional in GTFS; turned into gtfs.shapes by derived.sql (task 11.5).
+	{"shapes.txt", "shape_points", []column{
+		req("shape_id", kText), req("shape_pt_lat", kFloat), req("shape_pt_lon", kFloat), req("shape_pt_sequence", kInt),
 	}},
 	// Largest file last, so small-file errors show up fast.
 	{"stop_times.txt", "stop_times", []column{

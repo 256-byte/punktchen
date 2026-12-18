@@ -463,8 +463,18 @@ type PathStop struct {
 	// Depart ISO-8601 with offset, Europe/Berlin.
 	//
 	// Examples: 2026-11-05T14:32:00+01:00
-	Depart   Timestamp `json:"depart"`
-	Location LatLng    `json:"location"`
+	Depart Timestamp `json:"depart"`
+
+	// Line The way from this stop to the next one along the route, as an
+	// encoded polyline (Google's format, precision 5, latitude first),
+	// from this stop's `location` to the next one's. Missing on the
+	// last stop and where the way is not known: then a straight line.
+	// The vehicle covers it at the speed the times give.
+	//
+	//
+	// Examples: mru_ImxppAzIeR
+	Line     *string `json:"line,omitempty"`
+	Location LatLng  `json:"location"`
 
 	// StopId Examples: de:11000:900009104::4
 	StopId string `json:"stopId"`
@@ -659,9 +669,9 @@ type Vehicle struct {
 	// last (or waits at), then the following ones up to the first stop
 	// after the area. The vehicle stands at a stop from `arrive` to
 	// `depart` and moves from one stop's `depart` to the next one's
-	// `arrive` (a straight line for now). Before the first `arrive` it
-	// is not there yet; after the last `arrive` it is gone or beyond
-	// the path. Times never run backwards.
+	// `arrive`, along `line` (else in a straight line). Before the
+	// first `arrive` it is not there yet; after the last `arrive` it
+	// is gone or beyond the path. Times never run backwards.
 	Path []PathStop `json:"path"`
 
 	// ServiceDate Service day of the trip (may be the previous calendar day after midnight).

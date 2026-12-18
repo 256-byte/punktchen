@@ -5,7 +5,7 @@
 ## Current status
 
 - **Active phase:** Phase 11 — Approaching vehicles on the map (added 2026-12-17, ADR-0011; Phase 10 paused with 10.1 and 10.3 open, Phase 8 alerts on hold)
-- **Next task:** 11.5 shapes
+- **Next task:** 11.5 shapes (iPhone check), then 11.6
 - **Blocked by:** nothing (the GitHub billing lock is gone; CI runs since 2026-11-10)
 
 ## Task status
@@ -84,7 +84,7 @@
 | 11 | 11.2 API + provider | done | `VehiclesLayer` in OpenAPI 0.2.0 (compatible); `transit.VehiclesProvider` registered; contract + golden tests; live size Alexanderplatz 40 vehicles 4.2 KB gzip, paths not trimmed |
 | 11 | 11.3 Mobile spike + core | done | `src/core/vehicles.ts`; renderer: `AnimatedRegion` (UI ~120 / JS ~60 fps at Alexanderplatz, no stutter); Reanimated crashes natively |
 | 11 | 11.4 Mobile vehicles layer | done | layer, marker, switch, sheet, Reduce Motion, background pause; iPhone checked by the user; vehicles above the bubbles, no arrow |
-| 11 | 11.5 Real paths from shapes | todo | |
+| 11 | 11.5 Real paths from shapes | in progress | shapes imported + simplified, stops placed sequentially, `line` per leg (contract 0.3.0), app moves along it; import 1 m 58 s, shapes 35 MB; iPhone check open |
 | 11 | 11.6 Docs | todo | |
 
 Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the next phase when it becomes active.
@@ -145,6 +145,13 @@ Status values: `todo` · `in progress` · `done` · `blocked`. Add rows for the 
 - Data facts found:
 - Next:
 -->
+
+### 2026-12-18 — task 11.5
+- Done: import `shapes.txt` (optional file) into `gtfs.shape_points`, derived `gtfs.shapes` (one simplified line per shape, ~3 m, raw points emptied; DATA_MODEL §3.8). `vehicles.Shape`: sequential stop placement (`Locate`, end stops may take the line's ends within 300 m, §7 #40) and `Way` between two stops with a straight-line fallback. Provider: per-schedule cache of shapes and per-trip stop places, filled by `TripShapes` + `TripStopPoints` for trips not seen yet. Contract 0.2.0 → 0.3.0 (compatible): optional `PathStop.line`, an encoded polyline (precision 5). App: `parsePath` decodes it, `positionAt` moves along it by distance (`pointAlong`); `heading`/`bearing` removed (no arrow since 11.4). Fixture `vbb-wedding-800m.zip` rebuilt from the same 2026-11-05 feed with `shapes.txt` added (`gtfsexplore subset` keeps the kept trips' shapes): other files byte-identical, 2.7 → 3.3 MB.
+- Measured (full feed of 2026-12-18 on the Compose stack): import 1 m 58 s (`shape_points` COPY 3.6 s; 1 m 49 s the day before on another feed), 6.0 M → 2.04 M points, `gtfs.shapes` 35 MB of 1.2 GB. `/v1/nearby` vehicles: Wedding 30 vehicles 2.9 → 6.7 KB gzip, Alexanderplatz 40 vehicles 4.2 → 7.3 KB gzip, every leg with a line.
+- Tests: Go `TestLocate` (straight, a street served both ways, ring, close first pass vs. closer later one, far pole, end stops, never backwards), `TestWay`, `TestEncodePolyline` (Google's example), `TestWeddingSubset` shapes subtest, `TestVehiclesProviderWays` (every leg from stop to stop, plausible length, 122 of 161 bend, shapeless trip goes straight), golden updated (only `line` added). Vitest: `decodePolyline`, `wayOf`/`pointAlong`, moving along a way, bad line dropped (core 100 %). Backend vet/test/lint, mobile typecheck/lint/tests pass.
+- Open: iPhone check: buses and trams follow the streets.
+- New deps: none.
 
 ### 2026-12-18 — task 11.4
 - Done: `src/layers/vehicles` (ARCHITECTURE §4.4): `vehiclesLayer` with the "Vehicles" switch, `VehicleMarker` (AnimatedRegion on the 1 s app clock, hidden off its path, arrow toward the next stop, timetable-only pale + dashed rim, `zIndex` 2 below the departure bubbles, `TRANSIT_Z_INDEX` 2 → 3), `VehicleSheet` (line, headsign, live estimate / timetable only, "estimated, not GPS" note, attribution). Registry flag `moving`: such layers stay out of the overlap layout. Core: `vehicleStep` (glide one tick ahead / jump on first tick, after a gap > 2.5 s or with Reduce Motion at 5 s marks), `isOnMap`, `vehicleHeading` (15° steps). `useReduceMotion` follows the system setting live. The 11.3 dev spike (`DevVehicles`, panel row) is removed: the layer replaces it.

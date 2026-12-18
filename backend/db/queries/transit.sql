@@ -56,3 +56,21 @@ FROM gtfs.routes;
 SELECT stop_id, stop_lat::double precision AS lat, stop_lon::double precision AS lng
 FROM gtfs.stops
 WHERE in_scope AND coalesce(location_type, 0) = 0 AND stop_lat IS NOT NULL AND stop_lon IS NOT NULL;
+
+-- name: TripShapes :many
+-- The simplified line of each trip that has one (task 11.5); a trip without
+-- a shape has no row.
+SELECT t.trip_id, t.shape_id::text AS shape_id, s.lats, s.lons
+FROM gtfs.trips t
+JOIN gtfs.shapes s ON s.shape_id = t.shape_id
+WHERE t.trip_id = ANY(@trip_ids::text[]);
+
+-- name: TripStopPoints :many
+-- All stops of the trips with coordinates, in travel order (task 11.5): the
+-- stops are placed on the line from the trip's start, so a loop or ring is
+-- not mistaken for its other pass (DATA_MODEL §7 #36).
+SELECT st.trip_id, st.stop_sequence, s.stop_lat::double precision AS lat, s.stop_lon::double precision AS lng
+FROM gtfs.stop_times st
+JOIN gtfs.stops s ON s.stop_id = st.stop_id
+WHERE st.trip_id = ANY(@trip_ids::text[]) AND s.stop_lat IS NOT NULL AND s.stop_lon IS NOT NULL
+ORDER BY st.trip_id, st.stop_sequence;

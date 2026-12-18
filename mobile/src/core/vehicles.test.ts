@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { MINUTE, SECOND } from './time';
 import {
-  bearing,
+  decodePolyline,
   isOnMap,
   parsePath,
+  pointAlong,
   positionAt,
   type TimedStop,
   travelled,
+  wayOf,
   VEHICLE_STEP_MS,
   vehicleStep,
 } from './vehicles';
@@ -66,12 +68,10 @@ describe('positionAt', () => {
     expect(positionAt([], at(0))).toEqual({ kind: 'before' });
   });
 
-  it('stands at a stop from arrive to depart, heading to the next one', () => {
-    expect(positionAt(path, at(0))).toEqual({ kind: 'at', index: 0, ...A, heading: 90 });
+  it('stands at a stop from arrive to depart', () => {
+    expect(positionAt(path, at(0))).toEqual({ kind: 'at', index: 0, ...A });
     expect(positionAt(path, at(59))).toMatchObject({ kind: 'at', index: 0 });
-    const atB = positionAt(path, at(120));
-    expect(atB).toMatchObject({ kind: 'at', index: 1, ...B });
-    expect(atB.kind === 'at' && atB.heading).toBeCloseTo(0);
+    expect(positionAt(path, at(120))).toEqual({ kind: 'at', index: 1, ...B });
   });
 
   it('moves between stops', () => {
@@ -82,7 +82,7 @@ describe('positionAt', () => {
       ...A,
     });
     const half = positionAt(path, at(90), linear);
-    expect(half).toMatchObject({ kind: 'moving', index: 0, progress: 0.5, heading: 90 });
+    expect(half).toMatchObject({ kind: 'moving', index: 0, progress: 0.5 });
     if (half.kind !== 'moving') throw new Error(half.kind);
     expect(half.lat).toBeCloseTo(52.52);
     expect(half.lng).toBeCloseTo(13.405);
@@ -101,7 +101,7 @@ describe('positionAt', () => {
 
   it('a single-stop path waits there until it departs', () => {
     const one = [{ ...A, arrive: at(0), depart: at(30) }];
-    expect(positionAt(one, at(10))).toEqual({ kind: 'at', index: 0, ...A, heading: null });
+    expect(positionAt(one, at(10))).toEqual({ kind: 'at', index: 0, ...A });
     expect(positionAt(one, at(30))).toEqual({ kind: 'after' });
   });
 
@@ -158,13 +158,70 @@ describe('travelled', () => {
   });
 });
 
-describe('bearing', () => {
-  it('points north, east, south, west', () => {
-    expect(bearing(B, C)).toBeCloseTo(0);
-    expect(bearing(A, B)).toBeCloseTo(90);
-    expect(bearing(C, B)).toBeCloseTo(180);
-    expect(bearing(B, A)).toBeCloseTo(270);
-    expect(bearing(A, A)).toBe(0);
+// Google's example: (38.5, -120.2), (40.7, -120.95), (43.252, -126.453).
+const GOOGLE = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+
+describe('decodePolyline', () => {
+  it('reads the encoded format', () => {
+    const pts = decodePolyline(GOOGLE)!;
+    expect(pts).toHaveLength(3);
+    expect(pts[0]).toEqual({ lat: 38.5, lng: -120.2 });
+    expect(pts[2]!.lat).toBeCloseTo(43.252, 5);
+    expect(pts[2]!.lng).toBeCloseTo(-126.453, 5);
+    expect(decodePolyline('')).toEqual([]);
+  });
+
+  it('rejects what is not one', () => {
+    expect(decodePolyline('_p~iF')).toBeNull(); // latitude without longitude
+    expect(decodePolyline('_p~')).toBeNull(); // value cut off
+    expect(decodePolyline(' ')).toBeNull(); // below the alphabet
+  });
+});
+
+// An L-shaped way from A: 500 m east, then 500 m north.
+const corner = { lat: 52.52, lng: 13.4 + 500 / (111_320 * Math.cos((52.52 * Math.PI) / 180)) };
+const north = { lat: 52.52 + 500 / 111_320, lng: corner.lng };
+
+describe('wayOf and pointAlong', () => {
+  it('measure the way and find points along it', () => {
+    expect(wayOf(null)).toBeNull();
+    expect(wayOf([A])).toBeNull();
+    const way = wayOf([A, corner, north])!;
+    expect(way.meters[2]).toBeCloseTo(1000, 0);
+    const mid = pointAlong(way, 0.5);
+    expect(mid.lat).toBeCloseTo(corner.lat, 6);
+    expect(mid.lng).toBeCloseTo(corner.lng, 6);
+    expect(pointAlong(way, 0.75).lat).toBeCloseTo(52.52 + 250 / 111_320, 6);
+    expect(pointAlong(way, 2)).toEqual(north);
+    expect(pointAlong(way, -1)).toEqual(A);
+    // A zero-length piece does not divide by zero.
+    expect(pointAlong(wayOf([A, A, corner])!, 0)).toEqual(A);
+  });
+});
+
+describe('moving along a way (task 11.5)', () => {
+  const p: TimedStop[] = [
+    { ...A, arrive: at(0), depart: at(0), way: wayOf([A, corner, north])! },
+    { ...north, arrive: at(100), depart: at(100) },
+  ];
+
+  it('follows the way, not the straight line', () => {
+    const s = positionAt(p, at(50), { rampMs: 0 });
+    if (s.kind !== 'moving') throw new Error(s.kind);
+    expect(s.lat).toBeCloseTo(corner.lat, 6);
+    expect(s.lng).toBeCloseTo(corner.lng, 6);
+  });
+
+  it('parsePath keeps a line that decodes and drops one that does not', () => {
+    const api = [
+      { ...apiStop(path[0]!), line: GOOGLE },
+      { ...apiStop(path[1]!), line: '_p~' },
+      apiStop(path[2]!),
+    ];
+    const parsed = parsePath(api)!;
+    expect(parsed[0]!.way?.points).toHaveLength(3);
+    expect(parsed[1]!.way).toBeUndefined();
+    expect(parsed[2]!.way).toBeUndefined();
   });
 });
 

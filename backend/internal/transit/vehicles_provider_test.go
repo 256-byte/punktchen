@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"math"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"github.com/256-byte/punktchen/backend/internal/layer"
 	"github.com/256-byte/punktchen/backend/internal/transit/departures"
 	"github.com/256-byte/punktchen/backend/internal/transit/static/statictest"
+	"github.com/256-byte/punktchen/backend/internal/transit/vehicles"
 )
 
 func vehiclesNearby(t *testing.T, p *VehiclesProvider, lat, lng float64) (*openapi.VehiclesLayer, uint64) {
@@ -123,4 +125,95 @@ func TestVehiclesProviderNoSnapshot(t *testing.T) {
 	if h := p.Health(); h.Status != layer.StatusDown || p.Version() != 0 {
 		t.Errorf("health %+v, version %d", h, p.Version())
 	}
+}
+
+// decodePolyline reads encodePolyline's format (tests only).
+func decodePolyline(t *testing.T, s string) []vehicles.Point {
+	t.Helper()
+	var out []vehicles.Point
+	var lat, lon int64
+	for i := 0; i < len(s); {
+		var v [2]int64
+		for k := range v {
+			var r uint64
+			for shift := 0; ; shift += 5 {
+				if i >= len(s) {
+					t.Fatalf("truncated polyline %q", s)
+				}
+				b := uint64(s[i]) - 63
+				i++
+				r |= (b & 0x1f) << shift
+				if b < 0x20 {
+					break
+				}
+			}
+			if r&1 == 1 {
+				v[k] = ^int64(r >> 1)
+			} else {
+				v[k] = int64(r >> 1)
+			}
+		}
+		lat, lon = lat+v[0], lon+v[1]
+		out = append(out, vehicles.Point{Lat: float64(lat) / 1e5, Lon: float64(lon) / 1e5})
+	}
+	return out
+}
+
+// TestVehiclesProviderWays is PLAN 11.5's criterion on the real Wedding
+// subset: the legs follow the trips' shapes from stop to stop, and a trip
+// without a shape goes in straight lines.
+func TestVehiclesProviderWays(t *testing.T) {
+	pool := statictest.NewDB(t)
+	statictest.LoadZip(t, pool, filepath.Join("..", "..", "testdata", "gtfs", "vbb-wedding-800m.zip"))
+	b := snapshotAt(t, pool, at(t, "2026-11-10T17:00:00+01:00"))
+	vl, _ := vehiclesNearby(t, NewVehiclesProvider(pool, NewProvider(pool, b)), 52.5427, 13.3660)
+
+	var legs, bent int
+	for _, v := range vl.Features {
+		for i, s := range v.Path[:len(v.Path)-1] {
+			legs++
+			if s.Line == nil {
+				t.Errorf("%s %s: leg from %s without a line", v.Line, v.Id, s.StopId)
+				continue
+			}
+			pts := decodePolyline(t, *s.Line)
+			next := v.Path[i+1]
+			first, last := pts[0], pts[len(pts)-1]
+			if !samePoint(first, s.Location) || !samePoint(last, next.Location) {
+				t.Errorf("%s %s: line from %v to %v, stops at %v and %v", v.Line, v.Id, first, last, s.Location, next.Location)
+			}
+			var along float64
+			for k := 1; k < len(pts); k++ {
+				along += distanceMeters(pts[k-1], pts[k])
+			}
+			if straight := distanceMeters(first, last); along > 3*straight+500 {
+				t.Errorf("%s %s: line %.0f m for %.0f m between the stops", v.Line, v.Id, along, straight)
+			}
+			if len(pts) > 2 {
+				bent++
+			}
+		}
+	}
+	t.Logf("%d legs, %d with points between the stops", legs, bent)
+	if bent < legs/3 {
+		t.Errorf("only %d of %d legs bend: not following the streets?", bent, legs)
+	}
+
+	// Fallback: the same trip without a shape goes straight.
+	trip := vl.Features[0].TripId
+	if _, err := pool.Exec(context.Background(), `UPDATE gtfs.trips SET shape_id = NULL WHERE trip_id = $1`, trip); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := vehiclesNearby(t, NewVehiclesProvider(pool, NewProvider(pool, b)), 52.5427, 13.3660)
+	for _, v := range again.Features {
+		for _, s := range v.Path {
+			if (v.TripId == trip) != (s.Line == nil) && s != v.Path[len(v.Path)-1] {
+				t.Errorf("trip %s (shapeless: %v): leg from %s line %v", v.TripId, v.TripId == trip, s.StopId, s.Line != nil)
+			}
+		}
+	}
+}
+
+func samePoint(p vehicles.Point, l openapi.LatLng) bool {
+	return math.Abs(p.Lat-l.Lat) < 1e-5 && math.Abs(p.Lon-l.Lng) < 1e-5
 }

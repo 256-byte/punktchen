@@ -110,6 +110,16 @@ CREATE TABLE gtfs.calendar_dates (
     exception_type smallint NOT NULL
 );
 
+-- Raw shapes.txt points (task 11.5). Only read by derived.sql, which turns
+-- them into gtfs.shapes and then empties this table (6 M rows, §7 #36).
+-- shapes.txt is optional in GTFS: no file, no rows.
+CREATE TABLE gtfs.shape_points (
+    shape_id          text NOT NULL,
+    shape_pt_lat      double precision NOT NULL,
+    shape_pt_lon      double precision NOT NULL,
+    shape_pt_sequence integer NOT NULL
+);
+
 -- Derived tables (DATA_MODEL §3), filled by derived.sql after loading.
 
 -- Every date on which a service runs, over the feed's whole validity (§3.1).
@@ -152,6 +162,14 @@ CREATE TABLE gtfs.pole_directions (
     is_ring          boolean NOT NULL,
     -- Trip instances (trip × service date) over the feed's validity; for ordering.
     trip_count       bigint NOT NULL
+);
+
+-- One simplified line per shape (task 11.5, ADR-0011): the way vehicles
+-- take, as parallel arrays of point coordinates in travel order (§3.8).
+CREATE TABLE gtfs.shapes (
+    shape_id text NOT NULL,
+    lats     double precision[] NOT NULL,
+    lons     double precision[] NOT NULL
 );
 
 -- One row per station, also for stations that exist only as a DHID prefix (§3.4).

@@ -107,6 +107,19 @@ type GtfsServiceDate struct {
 	ServiceID   string
 }
 
+type GtfsShape struct {
+	ShapeID string
+	Lats    []float64
+	Lons    []float64
+}
+
+type GtfsShapePoint struct {
+	ShapeID         string
+	ShapePtLat      float64
+	ShapePtLon      float64
+	ShapePtSequence int32
+}
+
 type GtfsStation struct {
 	StationID string
 	Name      *string

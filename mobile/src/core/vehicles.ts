@@ -1,7 +1,8 @@
-// Estimated vehicle positions (ADR-0011, task 11.3): where a vehicle is on
-// its timed path at a given time. The backend sends the path (stops with
-// absolute arrive/depart times, DATA_MODEL §5.2 `layers.vehicles`); the
-// device evaluates it on every clock tick, so this stays cheap.
+// Estimated vehicle positions (ADR-0011, tasks 11.3–11.5): where a vehicle
+// is on its timed path at a given time. The backend sends the path (stops
+// with absolute arrive/depart times and the way to the next stop,
+// DATA_MODEL §5.2 `layers.vehicles`); the device evaluates it on every clock
+// tick, so this stays cheap.
 // Pure TypeScript: no React / React Native imports (CLAUDE.md rule 10).
 
 import type { components } from '../api/schema.gen';
@@ -11,18 +12,27 @@ import { parseTimestamp, SECOND } from './time';
 
 type ApiPathStop = components['schemas']['PathStop'];
 
-/** One stop of a path with its times in epoch ms. */
+/** A line with the distance of each point from its start (metres). */
+export interface Way {
+  points: LatLng[];
+  meters: number[];
+}
+
+/** One stop of a path with its times in epoch ms and the way to the next stop. */
 export interface TimedStop {
   lat: number;
   lng: number;
   arrive: number;
   depart: number;
+  /** Along the route (task 11.5); missing: a straight line. */
+  way?: Way;
 }
 
 /**
  * The path in epoch ms, or null if it cannot be drawn: empty, a timestamp
  * that does not parse, a stop that departs before it arrives, or times that
  * run backwards from one stop to the next (the contract rules them out).
+ * A `line` that does not decode is dropped: that leg goes straight.
  */
 export function parsePath(path: readonly ApiPathStop[]): TimedStop[] | null {
   if (path.length === 0) {
@@ -39,25 +49,104 @@ export function parsePath(path: readonly ApiPathStop[]): TimedStop[] | null {
     if (prev && arrive < prev.depart) {
       return null;
     }
-    out.push({ lat: stop.location.lat, lng: stop.location.lng, arrive, depart });
+    const way = stop.line === undefined ? null : wayOf(decodePolyline(stop.line));
+    out.push({
+      lat: stop.location.lat,
+      lng: stop.location.lng,
+      arrive,
+      depart,
+      ...(way ? { way } : {}),
+    });
   }
   return out;
+}
+
+/**
+ * Google's encoded polyline format, precision 5 (the API's `line`); null if
+ * the string is not one.
+ */
+export function decodePolyline(s: string): LatLng[] | null {
+  const out: LatLng[] = [];
+  let i = 0;
+  let lat = 0;
+  let lng = 0;
+  while (i < s.length) {
+    const d: number[] = [];
+    for (let k = 0; k < 2; k += 1) {
+      let result = 0;
+      let factor = 1;
+      for (;;) {
+        if (i >= s.length) {
+          return null;
+        }
+        const b = s.charCodeAt(i) - 63;
+        i += 1;
+        if (b < 0 || b > 63) {
+          return null;
+        }
+        result += (b & 0x1f) * factor; // no bit shifts: values can pass 2^31
+        factor *= 32;
+        if (b < 0x20) {
+          break;
+        }
+      }
+      d.push(result % 2 === 1 ? -(result + 1) / 2 : result / 2);
+    }
+    lat += d[0]!;
+    lng += d[1]!;
+    out.push({ lat: lat / 1e5, lng: lng / 1e5 });
+  }
+  return out;
+}
+
+/** The way through the points, null for fewer than two. */
+export function wayOf(points: LatLng[] | null): Way | null {
+  if (!points || points.length < 2) {
+    return null;
+  }
+  const meters = [0];
+  for (let i = 1; i < points.length; i += 1) {
+    meters.push(meters[i - 1]! + flatMeters(points[i - 1]!, points[i]!));
+  }
+  return { points, meters };
+}
+
+/** The point at share 0..1 of the way's length. */
+export function pointAlong(way: Way, share: number): LatLng {
+  const total = way.meters[way.meters.length - 1]!;
+  const target = Math.min(1, Math.max(0, share)) * total;
+  let i = 1;
+  while (i < way.meters.length - 1 && way.meters[i]! < target) {
+    i += 1;
+  }
+  const a = way.points[i - 1]!;
+  const b = way.points[i]!;
+  const len = way.meters[i]! - way.meters[i - 1]!;
+  const f = len > 0 ? (target - way.meters[i - 1]!) / len : 1;
+  return { lat: a.lat + (b.lat - a.lat) * f, lng: a.lng + (b.lng - a.lng) * f };
+}
+
+const METERS_PER_DEGREE = 111_320;
+
+/** Distance in metres on a flat earth: exact enough between nearby points. */
+function flatMeters(a: LatLng, b: LatLng): number {
+  const k = Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
+  return Math.hypot((b.lat - a.lat) * METERS_PER_DEGREE, (b.lng - a.lng) * METERS_PER_DEGREE * k);
 }
 
 /**
  * Where the vehicle is at a time:
  * - `before`: it has not reached the path yet (not drawn);
  * - `at`: it stands at stop `index`;
- * - `moving`: between stop `index` and the next, `progress` 0..1 of the way;
+ * - `moving`: between stop `index` and the next, `progress` 0..1 of the way
+ *   (along the stop's `way` if it has one, else straight);
  * - `after`: it reached the last stop and is gone or beyond the path.
- * `heading` is the compass direction in degrees (0 = north, clockwise) of
- * the leg it is on or about to take; null for a single-stop path.
  */
 export type VehicleState =
   | { kind: 'before' }
   | { kind: 'after' }
-  | (LatLng & { kind: 'at'; index: number; heading: number | null })
-  | (LatLng & { kind: 'moving'; index: number; progress: number; heading: number });
+  | (LatLng & { kind: 'at'; index: number })
+  | (LatLng & { kind: 'moving'; index: number; progress: number });
 
 /** How long a vehicle speeds up after a stop and slows down before one. */
 export const DEFAULT_RAMP_MS = 15 * SECOND;
@@ -89,17 +178,6 @@ export function travelled(u: number, legMs: number, rampMs: number): number {
   return v * (r / 2 + (x - r));
 }
 
-/** Compass bearing from a to b in degrees [0, 360); flat earth at city scale. */
-export function bearing(a: LatLng, b: LatLng): number {
-  const dy = b.lat - a.lat;
-  const dx = (b.lng - a.lng) * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
-  if (dx === 0 && dy === 0) {
-    return 0;
-  }
-  const deg = (Math.atan2(dx, dy) * 180) / Math.PI;
-  return deg < 0 ? deg + 360 : deg;
-}
-
 /** The state of a vehicle on a parsed path at time t (epoch ms). */
 export function positionAt(
   path: readonly TimedStop[],
@@ -126,22 +204,20 @@ export function positionAt(
   // Without a next stop it is a single-stop path (the last stop of a longer
   // one ended it above).
   if (t < stop.depart || !next) {
-    const heading = next ? bearing(stop, next) : null;
-    return { kind: 'at', index: i, lat: stop.lat, lng: stop.lng, heading };
+    return { kind: 'at', index: i, lat: stop.lat, lng: stop.lng };
   }
   const progress = travelled(
     (t - stop.depart) / (next.arrive - stop.depart),
     next.arrive - stop.depart,
     rampMs,
   );
-  return {
-    kind: 'moving',
-    index: i,
-    progress,
-    lat: stop.lat + (next.lat - stop.lat) * progress,
-    lng: stop.lng + (next.lng - stop.lng) * progress,
-    heading: bearing(stop, next),
-  };
+  const here = stop.way
+    ? pointAlong(stop.way, progress)
+    : {
+        lat: stop.lat + (next.lat - stop.lat) * progress,
+        lng: stop.lng + (next.lng - stop.lng) * progress,
+      };
+  return { kind: 'moving', index: i, progress, ...here };
 }
 
 /** How often the marker is moved on (the app's clock tick, task 11.4). */

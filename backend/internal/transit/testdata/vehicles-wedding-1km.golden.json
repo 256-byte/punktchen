@@ -10,6 +10,7 @@
         {
           "arrive": "2026-11-10T16:56:00+01:00",
           "depart": "2026-11-10T16:58:00+01:00",
+          "line": "w{u_I}gppAhHoO",
           "location": {
             "lat": 52.546044,
             "lng": 13.359507
@@ -19,6 +20,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "mru_ImxppAzIeR",
           "location": {
             "lat": 52.544545,
             "lng": 13.362153
@@ -28,6 +30,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "qgu_IskqpAjIkQTHTx@",
           "location": {
             "lat": 52.54281,
             "lng": 13.365222
@@ -37,6 +40,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "y{t_I{{qpAhMn\\",
           "location": {
             "lat": 52.540928,
             "lng": 13.367815
@@ -46,6 +50,7 @@
         {
           "arrive": "2026-11-10T17:03:45+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "omt_Ik~ppA`FxNP^NFV?`A_ApAiE",
           "location": {
             "lat": 52.538638,
             "lng": 13.363103
@@ -55,6 +60,7 @@
         {
           "arrive": "2026-11-10T17:05:45+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "_`t_IsuppAf@qAdB_DtNmN",
           "location": {
             "lat": 52.536479,
             "lng": 13.361697
@@ -85,6 +91,7 @@
         {
           "arrive": "2026-11-10T16:58:45+01:00",
           "depart": "2026-11-10T16:59:00+01:00",
+          "line": "iru_I{{ppAwKzUkAbCOH[k@",
           "location": {
             "lat": 52.544526,
             "lng": 13.3627
@@ -94,6 +101,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "ybv_I}appAeGwJ?]zAeDFGPJrDjH",
           "location": {
             "lat": 52.547174,
             "lng": 13.358551
@@ -124,6 +132,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "i{v_IksqpAbKjR",
           "location": {
             "lat": 52.551093,
             "lng": 13.366464
@@ -133,6 +142,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "eov_I_`qpAnLtT",
           "location": {
             "lat": 52.549152,
             "lng": 13.363356
@@ -163,6 +173,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "omt_Ik~ppA`FxNv@bBvJxWBL",
           "location": {
             "lat": 52.538638,
             "lng": 13.363103
@@ -193,6 +204,7 @@
         {
           "arrive": "2026-11-10T16:59:05+01:00",
           "depart": "2026-11-10T16:59:30+01:00",
+          "line": "ivt_IsjrpArV{b@nCeDRU",
           "location": {
             "lat": 52.540046,
             "lng": 13.370176
@@ -223,6 +235,7 @@
         {
           "arrive": "2026-11-10T16:58:18+01:00",
           "depart": "2026-11-10T16:58:54+01:00",
+          "line": "kiu_IozqpA|^xeApBvHbBh\\v@dJ~@pW",
           "location": {
             "lat": 52.543102,
             "lng": 13.367604
@@ -253,6 +266,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "ijv_IoqopAiHvO]bAkBlDeApB",
           "location": {
             "lat": 52.548369,
             "lng": 13.355921
@@ -283,6 +297,7 @@
         {
           "arrive": "2026-11-10T16:59:00+01:00",
           "depart": "2026-11-10T16:59:30+01:00",
+          "line": "c~u_IweppAeTrd@",
           "location": {
             "lat": 52.546419,
             "lng": 13.359163
@@ -313,6 +328,7 @@
         {
           "arrive": "2026-11-10T16:59:05+01:00",
           "depart": "2026-11-10T16:59:30+01:00",
+          "line": "u}u_IefppAu_@mr@AO",
           "location": {
             "lat": 52.546349,
             "lng": 13.35923
@@ -322,6 +338,7 @@
         {
           "arrive": "2026-11-10T17:00:35+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "m~v_IczqpAgIqO{BmCyAmAyPyK",
           "location": {
             "lat": 52.551585,
             "lng": 13.367543
@@ -352,6 +369,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "ymu_IqiopAyA{D_EkJ}EgJUGeBlDOH[k@",
           "location": {
             "lat": 52.543813,
             "lng": 13.354652
@@ -361,6 +379,7 @@
         {
           "arrive": "2026-11-10T17:03:45+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "ybv_I}appAeGwJDk@|A_DPJrDjH",
           "location": {
             "lat": 52.547174,
             "lng": 13.358551
@@ -391,6 +410,7 @@
         {
           "arrive": "2026-11-10T16:58:00+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "_`v_IogppA~H~NzC~H",
           "location": {
             "lat": 52.546724,
             "lng": 13.359436
@@ -400,6 +420,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "cqu_IomopAn@~ApDpMlDxPNXP?^W\\Y",
           "location": {
             "lat": 52.54434,
             "lng": 13.35528
@@ -409,6 +430,7 @@
         {
           "arrive": "2026-11-10T17:03:45+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "sau_I{jnpAdDmFHq@cCuS",
           "location": {
             "lat": 52.54186,
             "lng": 13.349742
@@ -418,6 +440,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "g`u_IqhopAaBgNnDsB",
           "location": {
             "lat": 52.541644,
             "lng": 13.354491
@@ -427,6 +450,7 @@
         {
           "arrive": "2026-11-10T17:05:45+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "y}t_Im{opA|CeB`BgCHFfBtHTFh@GvDsTFiA",
           "location": {
             "lat": 52.541246,
             "lng": 13.357512
@@ -436,6 +460,7 @@
         {
           "arrive": "2026-11-10T17:07:45+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "gjt_I{pppA?y@Ne@PELJpJdWRHvAiA",
           "location": {
             "lat": 52.538115,
             "lng": 13.360942
@@ -466,6 +491,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "_ru_I{mrpAzEwZ",
           "location": {
             "lat": 52.544476,
             "lng": 13.370697
@@ -475,6 +501,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "cku_IsispA~@kFIc@cHeK",
           "location": {
             "lat": 52.543383,
             "lng": 13.375135
@@ -484,6 +511,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "qru_Ii~spA}MaR",
           "location": {
             "lat": 52.54457,
             "lng": 13.378451
@@ -514,6 +542,7 @@
         {
           "arrive": "2026-11-10T16:55:12+01:00",
           "depart": "2026-11-10T16:57:12+01:00",
+          "line": "ybr_IagrpAyEtDuEdFwHbL}Zd]yGdDkFz@mDKcEwBm@s@cDcGgEaL{BqHqEwM",
           "location": {
             "lat": 52.526694,
             "lng": 13.369614
@@ -523,6 +552,7 @@
         {
           "arrive": "2026-11-10T16:59:48+01:00",
           "depart": "2026-11-10T17:00:24+01:00",
+          "line": "_iu_Ia{qpAoJgYsL__@q@kCmAgG}AiL[}Ea@uMuB}WMmD@uA",
           "location": {
             "lat": 52.543042,
             "lng": 13.367693
@@ -553,6 +583,7 @@
         {
           "arrive": "2026-11-10T16:58:05+01:00",
           "depart": "2026-11-10T16:58:30+01:00",
+          "line": "}~v_IcyqpAFAj_@`s@",
           "location": {
             "lat": 52.551666,
             "lng": 13.367384
@@ -562,6 +593,7 @@
         {
           "arrive": "2026-11-10T17:00:05+01:00",
           "depart": "2026-11-10T17:00:30+01:00",
+          "line": "i~u_IceppAFEvDrG|F`O|BvHrFvT",
           "location": {
             "lat": 52.546448,
             "lng": 13.359059
@@ -592,6 +624,7 @@
         {
           "arrive": "2026-11-10T16:59:05+01:00",
           "depart": "2026-11-10T16:59:30+01:00",
+          "line": "{ys_IeuspA_DfEwVvb@",
           "location": {
             "lat": 52.5355,
             "lng": 13.376986
@@ -601,6 +634,7 @@
         {
           "arrive": "2026-11-10T17:00:35+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "svt_IekrpAoA~BeOj[",
           "location": {
             "lat": 52.540096,
             "lng": 13.370265
@@ -610,6 +644,7 @@
         {
           "arrive": "2026-11-10T17:01:35+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "iiu_IyjqpAyS`d@",
           "location": {
             "lat": 52.543092,
             "lng": 13.36509
@@ -619,6 +654,7 @@
         {
           "arrive": "2026-11-10T17:03:30+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "c~u_IweppAeTrd@",
           "location": {
             "lat": 52.546419,
             "lng": 13.359163
@@ -649,6 +685,7 @@
         {
           "arrive": "2026-11-10T16:59:00+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "ybv_I}appAsAmBqDiGDk@hByDCi@}GqM",
           "location": {
             "lat": 52.547174,
             "lng": 13.358551
@@ -658,6 +695,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "qpv_IwdqpAkH}M",
           "location": {
             "lat": 52.549373,
             "lng": 13.364115
@@ -667,6 +705,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "}yv_IusqpAqAwBIa@L]rMqGZEZM",
           "location": {
             "lat": 52.550869,
             "lng": 13.366509
@@ -676,6 +715,7 @@
         {
           "arrive": "2026-11-10T17:05:45+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "_lv_IsbrpAZSpBSxLk@x@c@NWb@iCJCbAh@RIHMZ{A",
           "location": {
             "lat": 52.548638,
             "lng": 13.368902
@@ -685,6 +725,7 @@
         {
           "arrive": "2026-11-10T17:08:45+01:00",
           "depart": "2026-11-10T17:09:00+01:00",
+          "line": "_ru_I{mrpA|CiS|@mF",
           "location": {
             "lat": 52.544476,
             "lng": 13.370697
@@ -694,6 +735,7 @@
         {
           "arrive": "2026-11-10T17:09:45+01:00",
           "depart": "2026-11-10T17:10:00+01:00",
+          "line": "cku_IsispA~@{EIs@cHeK",
           "location": {
             "lat": 52.543383,
             "lng": 13.375135
@@ -724,6 +766,7 @@
         {
           "arrive": "2026-11-10T16:56:45+01:00",
           "depart": "2026-11-10T16:57:00+01:00",
+          "line": "_nt_Io`qpAaL}ZiAaE_AsC",
           "location": {
             "lat": 52.538715,
             "lng": 13.363443
@@ -733,6 +776,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "k_u_IcgrpASWW]_@Qc@AoGh@c@AkBm@o@a@",
           "location": {
             "lat": 52.541499,
             "lng": 13.369615
@@ -742,6 +786,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "kqu_IujrpAoFaC}I{P",
           "location": {
             "lat": 52.54438,
             "lng": 13.370193
@@ -751,6 +796,7 @@
         {
           "arrive": "2026-11-10T17:03:45+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "ycv_Is`spAcLeT",
           "location": {
             "lat": 52.547328,
             "lng": 13.373704
@@ -781,6 +827,7 @@
         {
           "arrive": "2026-11-10T16:57:05+01:00",
           "depart": "2026-11-10T16:57:30+01:00",
+          "line": "u}w_IetlpA@Evd@maA|@mCxAaDdTed@",
           "location": {
             "lat": 52.556593,
             "lng": 13.34099
@@ -790,6 +837,7 @@
         {
           "arrive": "2026-11-10T17:01:00+01:00",
           "depart": "2026-11-10T17:01:30+01:00",
+          "line": "}}u_IoeppA~Suc@",
           "location": {
             "lat": 52.546389,
             "lng": 13.359121
@@ -799,6 +847,7 @@
         {
           "arrive": "2026-11-10T17:02:05+01:00",
           "depart": "2026-11-10T17:02:30+01:00",
+          "line": "}hu_IejqpAdOq[lA{B",
           "location": {
             "lat": 52.543028,
             "lng": 13.364987
@@ -808,6 +857,7 @@
         {
           "arrive": "2026-11-10T17:03:05+01:00",
           "depart": "2026-11-10T17:03:30+01:00",
+          "line": "ivt_IsjrpArV{b@nCeDRU",
           "location": {
             "lat": 52.540046,
             "lng": 13.370176
@@ -838,6 +888,7 @@
         {
           "arrive": "2026-11-10T16:58:45+01:00",
           "depart": "2026-11-10T16:59:00+01:00",
+          "line": "qhs_IetnpA_AwBa@q@gNu]Wu@",
           "location": {
             "lat": 52.532728,
             "lng": 13.351229
@@ -847,6 +898,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "s{s_I{yopAw@uA}IeWuDwJ",
           "location": {
             "lat": 52.535779,
             "lng": 13.357262
@@ -856,6 +908,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "_nt_Io`qpAaL}ZiAaE_AsC",
           "location": {
             "lat": 52.538715,
             "lng": 13.363443
@@ -865,6 +918,7 @@
         {
           "arrive": "2026-11-10T17:08:45+01:00",
           "depart": "2026-11-10T17:09:00+01:00",
+          "line": "k_u_IcgrpASWW]_@Qc@AoGh@c@AkBm@o@a@",
           "location": {
             "lat": 52.541499,
             "lng": 13.369615
@@ -874,6 +928,7 @@
         {
           "arrive": "2026-11-10T17:09:45+01:00",
           "depart": "2026-11-10T17:10:00+01:00",
+          "line": "kqu_IujrpAoFaC}I{P",
           "location": {
             "lat": 52.54438,
             "lng": 13.370193
@@ -904,6 +959,7 @@
         {
           "arrive": "2026-11-10T16:56:24+01:00",
           "depart": "2026-11-10T16:58:24+01:00",
+          "line": "wrs_IykjpAsJg|A",
           "location": {
             "lat": 52.534359,
             "lng": 13.329406
@@ -913,6 +969,7 @@
         {
           "arrive": "2026-11-10T16:59:42+01:00",
           "depart": "2026-11-10T17:00:12+01:00",
+          "line": "k~s_IaimpAsAkWw@eJcBi\\qBwHq^kfA",
           "location": {
             "lat": 52.536218,
             "lng": 13.344329
@@ -922,6 +979,7 @@
         {
           "arrive": "2026-11-10T17:02:18+01:00",
           "depart": "2026-11-10T17:02:54+01:00",
+          "line": "_iu_Ia{qpA_C_HcTgp@q@kCmAgG}AiL[}Ea@uMuB}WMmD@uA",
           "location": {
             "lat": 52.543042,
             "lng": 13.367693
@@ -952,6 +1010,7 @@
         {
           "arrive": "2026-11-10T16:58:45+01:00",
           "depart": "2026-11-10T16:59:00+01:00",
+          "line": "sjv_Ie}upAUHGJcBPQ~@P|B}AtCB^h@bA^tAlBxLpHhK",
           "location": {
             "lat": 52.548419,
             "lng": 13.388514
@@ -961,6 +1020,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "ebv_IkqtpAbP`U",
           "location": {
             "lat": 52.547069,
             "lng": 13.381502
@@ -970,6 +1030,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "aqu_Ii{spAnFxH_AlG",
           "location": {
             "lat": 52.544334,
             "lng": 13.37797
@@ -979,6 +1040,7 @@
         {
           "arrive": "2026-11-10T17:03:45+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "qku_IaispAaEvU",
           "location": {
             "lat": 52.543451,
             "lng": 13.375045
@@ -988,6 +1050,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "squ_IirrpAu@hEQF{Ag@IDa@zCKXg@\\kKf@]I",
           "location": {
             "lat": 52.544421,
             "lng": 13.371413
@@ -997,6 +1060,7 @@
         {
           "arrive": "2026-11-10T17:07:45+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "agv_IgerpAi@FeBVgQdIKRA\\J^pAbC",
           "location": {
             "lat": 52.547847,
             "lng": 13.369322
@@ -1006,6 +1070,7 @@
         {
           "arrive": "2026-11-10T17:09:45+01:00",
           "depart": "2026-11-10T17:10:00+01:00",
+          "line": "i{v_IksqpAbKjR",
           "location": {
             "lat": 52.551093,
             "lng": 13.366464
@@ -1036,6 +1101,7 @@
         {
           "arrive": "2026-11-10T16:58:45+01:00",
           "depart": "2026-11-10T16:59:00+01:00",
+          "line": "suw_I{~tpAbNpIj@j@@F",
           "location": {
             "lat": 52.555304,
             "lng": 13.383657
@@ -1045,6 +1111,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "aew_IurtpAb@d@~JbRpAhC",
           "location": {
             "lat": 52.552648,
             "lng": 13.381708
@@ -1054,6 +1121,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "kuv_IazspAfM`V",
           "location": {
             "lat": 52.550143,
             "lng": 13.377774
@@ -1063,6 +1131,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "cgv_I_cspArLpTpBz@lD|BNT",
           "location": {
             "lat": 52.547855,
             "lng": 13.374077
@@ -1072,6 +1141,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "_pu_I}frpAb@@~Jc@TBd@XjAfD",
           "location": {
             "lat": 52.544164,
             "lng": 13.369588
@@ -1081,6 +1151,7 @@
         {
           "arrive": "2026-11-10T17:05:45+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "s~t_IyarpAfBbEzLh\\",
           "location": {
             "lat": 52.541377,
             "lng": 13.368765
@@ -1090,6 +1161,7 @@
         {
           "arrive": "2026-11-10T17:07:45+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "omt_Ik~ppA`FxNv@bBvJxWBL",
           "location": {
             "lat": 52.538638,
             "lng": 13.363103
@@ -1120,6 +1192,7 @@
         {
           "arrive": "2026-11-10T16:59:05+01:00",
           "depart": "2026-11-10T16:59:30+01:00",
+          "line": "ees_IyvlpAqINyBc@aMaF",
           "location": {
             "lat": 52.532191,
             "lng": 13.34141
@@ -1129,6 +1202,7 @@
         {
           "arrive": "2026-11-10T17:00:05+01:00",
           "depart": "2026-11-10T17:00:30+01:00",
+          "line": "sat_Io~lpAoFsBaB}AgBcCuNwVeAsC_BcG",
           "location": {
             "lat": 52.536744,
             "lng": 13.342635
@@ -1138,6 +1212,7 @@
         {
           "arrive": "2026-11-10T17:01:35+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "idu_IumnpAGCoFcTaCaImCoHeB{D}DyH",
           "location": {
             "lat": 52.542294,
             "lng": 13.350191
@@ -1147,6 +1222,7 @@
         {
           "arrive": "2026-11-10T17:03:05+01:00",
           "depart": "2026-11-10T17:03:30+01:00",
+          "line": "u}u_IefppAu_@mr@AO",
           "location": {
             "lat": 52.546349,
             "lng": 13.35923
@@ -1156,6 +1232,7 @@
         {
           "arrive": "2026-11-10T17:04:35+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "m~v_IczqpAgIqO{BmCyAmAyPyK",
           "location": {
             "lat": 52.551585,
             "lng": 13.367543
@@ -1186,6 +1263,7 @@
         {
           "arrive": "2026-11-10T16:58:06+01:00",
           "depart": "2026-11-10T16:58:42+01:00",
+          "line": "spv_Igd{pA[`F@dEk@hTCtH|@vg@Drc@LrSVxHTbOSyH",
           "location": {
             "lat": 52.549382,
             "lng": 13.415241
@@ -1195,6 +1273,7 @@
         {
           "arrive": "2026-11-10T17:00:36+01:00",
           "depart": "2026-11-10T17:01:24+01:00",
+          "line": "qov_I{evpAXvKpBvSf@hOd@zFvB`NtA~FzP|h@jBnGtBdG",
           "location": {
             "lat": 52.549212,
             "lng": 13.389895
@@ -1204,6 +1283,7 @@
         {
           "arrive": "2026-11-10T17:03:18+01:00",
           "depart": "2026-11-10T17:03:54+01:00",
+          "line": "kiu_IozqpA|^xeApBvHbBh\\v@dJ~@pW",
           "location": {
             "lat": 52.543102,
             "lng": 13.367604
@@ -1234,6 +1314,7 @@
         {
           "arrive": "2026-11-10T16:59:00+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "qax_Ia}rpA`QfKtAfA|BnC|H|O",
           "location": {
             "lat": 52.557207,
             "lng": 13.373128
@@ -1243,6 +1324,7 @@
         {
           "arrive": "2026-11-10T17:02:05+01:00",
           "depart": "2026-11-10T17:02:30+01:00",
+          "line": "}~v_IcyqpAFAj_@`s@",
           "location": {
             "lat": 52.551666,
             "lng": 13.367384
@@ -1252,6 +1334,7 @@
         {
           "arrive": "2026-11-10T17:04:05+01:00",
           "depart": "2026-11-10T17:04:30+01:00",
+          "line": "i~u_IceppAFEvDrG|F`O|BvHrFvT",
           "location": {
             "lat": 52.546448,
             "lng": 13.359059
@@ -1282,6 +1365,7 @@
         {
           "arrive": "2026-11-10T16:59:35+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "uzp_Ic|upA_`@tD",
           "location": {
             "lat": 52.520269,
             "lng": 13.388335
@@ -1291,6 +1375,7 @@
         {
           "arrive": "2026-11-10T17:00:35+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "u{q_ImvupAsEb@oBZkBtAqU|Z",
           "location": {
             "lat": 52.525551,
             "lng": 13.387428
@@ -1300,6 +1385,7 @@
         {
           "arrive": "2026-11-10T17:02:05+01:00",
           "depart": "2026-11-10T17:02:30+01:00",
+          "line": "w_s_IyutpAcYr_@",
           "location": {
             "lat": 52.531322,
             "lng": 13.382214
@@ -1309,6 +1395,7 @@
         {
           "arrive": "2026-11-10T17:03:05+01:00",
           "depart": "2026-11-10T17:03:30+01:00",
+          "line": "{ys_IeuspA_DfEwVvb@",
           "location": {
             "lat": 52.5355,
             "lng": 13.376986
@@ -1318,6 +1405,7 @@
         {
           "arrive": "2026-11-10T17:04:35+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "svt_IekrpAoA~BeOj[",
           "location": {
             "lat": 52.540096,
             "lng": 13.370265
@@ -1327,6 +1415,7 @@
         {
           "arrive": "2026-11-10T17:05:35+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "iiu_IyjqpAyS`d@",
           "location": {
             "lat": 52.543092,
             "lng": 13.36509
@@ -1336,6 +1425,7 @@
         {
           "arrive": "2026-11-10T17:07:30+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "c~u_IweppAeTrd@",
           "location": {
             "lat": 52.546419,
             "lng": 13.359163
@@ -1366,6 +1456,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "etw_IstmpAvBnDRXVHtDuH",
           "location": {
             "lat": 52.555065,
             "lng": 13.346183
@@ -1375,6 +1466,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "kiw_IuwmpAjPs]z@aCl@aA",
           "location": {
             "lat": 52.553343,
             "lng": 13.346672
@@ -1384,6 +1476,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "utv_Im|npAfBkErBqD",
           "location": {
             "lat": 52.550027,
             "lng": 13.352546
@@ -1393,6 +1486,7 @@
         {
           "arrive": "2026-11-10T17:03:45+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "ymv_IkhopAFQzFoL",
           "location": {
             "lat": 52.548929,
             "lng": 13.354458
@@ -1402,6 +1496,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "uev_ImvopAZy@`HuN",
           "location": {
             "lat": 52.547631,
             "lng": 13.356714
@@ -1411,6 +1506,7 @@
         {
           "arrive": "2026-11-10T17:07:45+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "w{u_I}gppAhHoO",
           "location": {
             "lat": 52.546044,
             "lng": 13.359507
@@ -1420,6 +1516,7 @@
         {
           "arrive": "2026-11-10T17:08:45+01:00",
           "depart": "2026-11-10T17:09:00+01:00",
+          "line": "mru_ImxppAzIeR",
           "location": {
             "lat": 52.544545,
             "lng": 13.362153
@@ -1429,6 +1526,7 @@
         {
           "arrive": "2026-11-10T17:09:45+01:00",
           "depart": "2026-11-10T17:10:00+01:00",
+          "line": "qgu_IskqpA`IaQ`B}C",
           "location": {
             "lat": 52.54281,
             "lng": 13.365222
@@ -1459,6 +1557,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "cdy_IejqpArAnBrKgA",
           "location": {
             "lat": 52.562739,
             "lng": 13.36499
@@ -1468,6 +1567,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "{tx_I}hqpArW{C",
           "location": {
             "lat": 52.560299,
             "lng": 13.364793
@@ -1477,6 +1577,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "g|w_IymqpAjHs@",
           "location": {
             "lat": 52.556358,
             "lng": 13.365566
@@ -1486,6 +1587,7 @@
         {
           "arrive": "2026-11-10T17:03:45+01:00",
           "depart": "2026-11-10T17:04:00+01:00",
+          "line": "{rw_ImoqpAvDe@xBo@xF{BzAw@LAf@t@r@vA",
           "location": {
             "lat": 52.554855,
             "lng": 13.365829
@@ -1495,6 +1597,7 @@
         {
           "arrive": "2026-11-10T17:05:45+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "i{v_IksqpAbKjR",
           "location": {
             "lat": 52.551093,
             "lng": 13.366464
@@ -1504,6 +1607,7 @@
         {
           "arrive": "2026-11-10T17:06:45+01:00",
           "depart": "2026-11-10T17:07:00+01:00",
+          "line": "eov_I_`qpAnLtT",
           "location": {
             "lat": 52.549152,
             "lng": 13.363356
@@ -1534,6 +1638,7 @@
         {
           "arrive": "2026-11-10T16:57:30+01:00",
           "depart": "2026-11-10T16:59:30+01:00",
+          "line": "agy_I}|ipA`EyU|AyExHmP",
           "location": {
             "lat": 52.563206,
             "lng": 13.327032
@@ -1543,6 +1648,7 @@
         {
           "arrive": "2026-11-10T17:00:35+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "gtx_I_lkpApUeg@",
           "location": {
             "lat": 52.560199,
             "lng": 13.334557
@@ -1552,6 +1658,7 @@
         {
           "arrive": "2026-11-10T17:01:35+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "u}w_IetlpA@Evd@maA|@mCxAaDdTed@",
           "location": {
             "lat": 52.556593,
             "lng": 13.34099
@@ -1561,6 +1668,7 @@
         {
           "arrive": "2026-11-10T17:05:30+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "}}u_IoeppA~Suc@",
           "location": {
             "lat": 52.546389,
             "lng": 13.359121
@@ -1570,6 +1678,7 @@
         {
           "arrive": "2026-11-10T17:06:35+01:00",
           "depart": "2026-11-10T17:07:00+01:00",
+          "line": "}hu_IejqpAdOq[lA{B",
           "location": {
             "lat": 52.543028,
             "lng": 13.364987
@@ -1579,6 +1688,7 @@
         {
           "arrive": "2026-11-10T17:07:35+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "ivt_IsjrpArV{b@nCeDRU",
           "location": {
             "lat": 52.540046,
             "lng": 13.370176
@@ -1609,6 +1719,7 @@
         {
           "arrive": "2026-11-10T17:01:54+01:00",
           "depart": "2026-11-10T17:03:54+01:00",
+          "line": "qov_I{evpAZbLnBjS`@dMX|E~AlLlAhGjC`J`Nfb@jBnGtBdG",
           "location": {
             "lat": 52.549212,
             "lng": 13.389895
@@ -1618,6 +1729,7 @@
         {
           "arrive": "2026-11-10T17:05:48+01:00",
           "depart": "2026-11-10T17:06:24+01:00",
+          "line": "kiu_IozqpAbE|LlItUrD`HrDfChFXlFcA|G_DzZk]vH}KrEeFxEuD",
           "location": {
             "lat": 52.543102,
             "lng": 13.367604
@@ -1648,6 +1760,7 @@
         {
           "arrive": "2026-11-10T16:58:45+01:00",
           "depart": "2026-11-10T16:59:00+01:00",
+          "line": "g}q_IubtpA}@Nc@LyC\\[IqKfAC^VtAnAnI",
           "location": {
             "lat": 52.5258,
             "lng": 13.379153
@@ -1657,6 +1770,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "mor_IupspAdIl^NvBnAtG",
           "location": {
             "lat": 52.528706,
             "lng": 13.376274
@@ -1666,6 +1780,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "gbr_IydrpAhAnFIh@y@DkCMoAQ{Ak@aAwAg@qAa@iBWKiEpC_FjE",
           "location": {
             "lat": 52.526601,
             "lng": 13.369245
@@ -1675,6 +1790,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "g~r_Ig|qpA_NvM",
           "location": {
             "lat": 52.531083,
             "lng": 13.367879
@@ -1684,6 +1800,7 @@
         {
           "arrive": "2026-11-10T17:05:45+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "gms_IomqpABHoC~CwGtGq@^k@z@sBbG",
           "location": {
             "lat": 52.533475,
             "lng": 13.365524
@@ -1693,6 +1810,7 @@
         {
           "arrive": "2026-11-10T17:06:45+01:00",
           "depart": "2026-11-10T17:07:00+01:00",
+          "line": "}`t_IotppA{@fCu@p@UDyG_Q",
           "location": {
             "lat": 52.536629,
             "lng": 13.361515
@@ -1702,6 +1820,7 @@
         {
           "arrive": "2026-11-10T17:08:45+01:00",
           "depart": "2026-11-10T17:09:00+01:00",
+          "line": "_nt_Io`qpAaM_]W]]C_@d@",
           "location": {
             "lat": 52.538715,
             "lng": 13.363443
@@ -1732,6 +1851,7 @@
         {
           "arrive": "2026-11-10T16:58:05+01:00",
           "depart": "2026-11-10T16:58:30+01:00",
+          "line": "kfn_IebkpAsM{H{BuBeB}BgB_DwGyOsBeDqEyEeC_BcCeAgCg@}BOcCD{CV",
           "location": {
             "lat": 52.506776,
             "lng": 13.332991
@@ -1741,6 +1861,7 @@
         {
           "arrive": "2026-11-10T17:00:05+01:00",
           "depart": "2026-11-10T17:00:30+01:00",
+          "line": "wkp_Io{lpA{PzBiRhBeCCaIcACG",
           "location": {
             "lat": 52.517882,
             "lng": 13.342161
@@ -1750,6 +1871,7 @@
         {
           "arrive": "2026-11-10T17:01:35+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "i_r_IyvlpA}B?}`@?",
           "location": {
             "lat": 52.526128,
             "lng": 13.341406
@@ -1759,6 +1881,7 @@
         {
           "arrive": "2026-11-10T17:03:05+01:00",
           "depart": "2026-11-10T17:03:30+01:00",
+          "line": "ees_IyvlpAqINyBc@aMaF",
           "location": {
             "lat": 52.532191,
             "lng": 13.34141
@@ -1768,6 +1891,7 @@
         {
           "arrive": "2026-11-10T17:04:05+01:00",
           "depart": "2026-11-10T17:04:30+01:00",
+          "line": "sat_Io~lpAoFsBaB}AgBcCuNwVeAsC_BcG",
           "location": {
             "lat": 52.536744,
             "lng": 13.342635
@@ -1777,6 +1901,7 @@
         {
           "arrive": "2026-11-10T17:05:35+01:00",
           "depart": "2026-11-10T17:06:00+01:00",
+          "line": "idu_IumnpAGCoFcTaCaImCoHeB{D}DyH",
           "location": {
             "lat": 52.542294,
             "lng": 13.350191
@@ -1786,6 +1911,7 @@
         {
           "arrive": "2026-11-10T17:07:05+01:00",
           "depart": "2026-11-10T17:07:30+01:00",
+          "line": "u}u_IefppAu_@mr@AO",
           "location": {
             "lat": 52.546349,
             "lng": 13.35923
@@ -1795,6 +1921,7 @@
         {
           "arrive": "2026-11-10T17:08:35+01:00",
           "depart": "2026-11-10T17:09:00+01:00",
+          "line": "m~v_IczqpAgIqO{BmCyAmAyPyK",
           "location": {
             "lat": 52.551585,
             "lng": 13.367543
@@ -1825,6 +1952,7 @@
         {
           "arrive": "2026-11-10T17:01:24+01:00",
           "depart": "2026-11-10T17:03:24+01:00",
+          "line": "wrs_IykjpAsJg|A",
           "location": {
             "lat": 52.534359,
             "lng": 13.329406
@@ -1834,6 +1962,7 @@
         {
           "arrive": "2026-11-10T17:04:42+01:00",
           "depart": "2026-11-10T17:05:12+01:00",
+          "line": "k~s_IaimpAsAkWw@eJcBi\\qBwHq^kfA",
           "location": {
             "lat": 52.536218,
             "lng": 13.344329
@@ -1843,6 +1972,7 @@
         {
           "arrive": "2026-11-10T17:07:18+01:00",
           "depart": "2026-11-10T17:07:54+01:00",
+          "line": "_iu_Ia{qpA_C_HcTgp@q@kCmAgG}AiL[}Ea@uMuB}WMmD@uA",
           "location": {
             "lat": 52.543042,
             "lng": 13.367693
@@ -1873,6 +2003,7 @@
         {
           "arrive": "2026-11-10T17:06:00+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "_`v_IogppA~H~NzC~H",
           "location": {
             "lat": 52.546724,
             "lng": 13.359436
@@ -1882,6 +2013,7 @@
         {
           "arrive": "2026-11-10T17:08:45+01:00",
           "depart": "2026-11-10T17:09:00+01:00",
+          "line": "cqu_IomopA^~@bA|C|BrIlDxPCd@k@n@",
           "location": {
             "lat": 52.54434,
             "lng": 13.35528
@@ -1912,6 +2044,7 @@
         {
           "arrive": "2026-11-10T17:03:00+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "qax_Ia}rpA`QfKtAfA|BnC|H|O",
           "location": {
             "lat": 52.557207,
             "lng": 13.373128
@@ -1921,6 +2054,7 @@
         {
           "arrive": "2026-11-10T17:06:05+01:00",
           "depart": "2026-11-10T17:06:30+01:00",
+          "line": "}~v_IcyqpAFAj_@`s@",
           "location": {
             "lat": 52.551666,
             "lng": 13.367384
@@ -1930,6 +2064,7 @@
         {
           "arrive": "2026-11-10T17:08:05+01:00",
           "depart": "2026-11-10T17:08:30+01:00",
+          "line": "i~u_IceppAFEvDrG|F`O|BvHrFvT",
           "location": {
             "lat": 52.546448,
             "lng": 13.359059
@@ -1960,6 +2095,7 @@
         {
           "arrive": "2026-11-10T16:59:24+01:00",
           "depart": "2026-11-10T16:59:54+01:00",
+          "line": "iwt_Iez_qA}CbK{HbZoEpVwDpN_AlC",
           "location": {
             "lat": 52.540212,
             "lng": 13.439227
@@ -1969,6 +2105,7 @@
         {
           "arrive": "2026-11-10T17:01:24+01:00",
           "depart": "2026-11-10T17:01:54+01:00",
+          "line": "ktu_Ikg}pAn@cBQn@oDxJwKvVgCjKwCjKkAhIL{@",
           "location": {
             "lat": 52.54486,
             "lng": 13.425975
@@ -1978,6 +2115,7 @@
         {
           "arrive": "2026-11-10T17:03:06+01:00",
           "depart": "2026-11-10T17:03:42+01:00",
+          "line": "spv_Igd{pA[`F@dEk@hTCtH|@vg@Drc@LrSVxHTbOSyH",
           "location": {
             "lat": 52.549382,
             "lng": 13.415241
@@ -1987,6 +2125,7 @@
         {
           "arrive": "2026-11-10T17:05:36+01:00",
           "depart": "2026-11-10T17:06:24+01:00",
+          "line": "qov_I{evpAXvKpBvSf@hOd@zFvB`NtA~FzP|h@jBnGtBdG",
           "location": {
             "lat": 52.549212,
             "lng": 13.389895
@@ -1996,6 +2135,7 @@
         {
           "arrive": "2026-11-10T17:08:18+01:00",
           "depart": "2026-11-10T17:08:54+01:00",
+          "line": "kiu_IozqpA|^xeApBvHbBh\\v@dJ~@pW",
           "location": {
             "lat": 52.543102,
             "lng": 13.367604
@@ -2026,6 +2166,7 @@
         {
           "arrive": "2026-11-10T16:59:45+01:00",
           "depart": "2026-11-10T17:00:00+01:00",
+          "line": "yzx_Ie`kpAj@yATKn@R`@AfQgEbFoB",
           "location": {
             "lat": 52.561245,
             "lng": 13.332672
@@ -2035,6 +2176,7 @@
         {
           "arrive": "2026-11-10T17:00:45+01:00",
           "depart": "2026-11-10T17:01:00+01:00",
+          "line": "y|w_IqlkpAjUaK",
           "location": {
             "lat": 52.556446,
             "lng": 13.334649
@@ -2044,6 +2186,7 @@
         {
           "arrive": "2026-11-10T17:01:45+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "mfw_IsxkpA??xA}@nIsI",
           "location": {
             "lat": 52.552873,
             "lng": 13.336577
@@ -2053,6 +2196,7 @@
         {
           "arrive": "2026-11-10T17:02:45+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "cyv_IeelpA`JyJ`IuJxHwK",
           "location": {
             "lat": 52.550744,
             "lng": 13.338586
@@ -2062,6 +2206,7 @@
         {
           "arrive": "2026-11-10T17:04:45+01:00",
           "depart": "2026-11-10T17:05:00+01:00",
+          "line": "ezu_ImimpA|McSdBeC",
           "location": {
             "lat": 52.545793,
             "lng": 13.344393
@@ -2071,6 +2216,7 @@
         {
           "arrive": "2026-11-10T17:06:45+01:00",
           "depart": "2026-11-10T17:07:00+01:00",
+          "line": "ahu_IwanpAlCqEB}@_FmUiB{G",
           "location": {
             "lat": 52.542886,
             "lng": 13.34828
@@ -2080,6 +2226,7 @@
         {
           "arrive": "2026-11-10T17:08:45+01:00",
           "depart": "2026-11-10T17:09:00+01:00",
+          "line": "ymu_IqiopAyA{DcBkEyHgOUGeBlDOH[k@",
           "location": {
             "lat": 52.543813,
             "lng": 13.354652
@@ -2110,6 +2257,7 @@
         {
           "arrive": "2026-11-10T16:58:35+01:00",
           "depart": "2026-11-10T16:59:00+01:00",
+          "line": "yul_IyqvpA_CR}f@jE",
           "location": {
             "lat": 52.499006,
             "lng": 13.391805
@@ -2119,6 +2267,7 @@
         {
           "arrive": "2026-11-10T17:00:05+01:00",
           "depart": "2026-11-10T17:00:30+01:00",
+          "line": "wan_IyjvpAiYlC",
           "location": {
             "lat": 52.506044,
             "lng": 13.390689
@@ -2128,6 +2277,7 @@
         {
           "arrive": "2026-11-10T17:01:35+01:00",
           "depart": "2026-11-10T17:02:00+01:00",
+          "line": "a|n_IkfvpAcg@xE",
           "location": {
             "lat": 52.510246,
             "lng": 13.389981
@@ -2137,6 +2287,7 @@
         {
           "arrive": "2026-11-10T17:02:35+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "edp_Iq_vpAeUlBI?",
           "location": {
             "lat": 52.516665,
             "lng": 13.388887
@@ -2146,6 +2297,7 @@
         {
           "arrive": "2026-11-10T17:04:05+01:00",
           "depart": "2026-11-10T17:04:30+01:00",
+          "line": "uzp_Ic|upA_`@tD",
           "location": {
             "lat": 52.520269,
             "lng": 13.388335
@@ -2155,6 +2307,7 @@
         {
           "arrive": "2026-11-10T17:05:05+01:00",
           "depart": "2026-11-10T17:05:30+01:00",
+          "line": "u{q_ImvupAsEb@oBZkBtAqU|Z",
           "location": {
             "lat": 52.525551,
             "lng": 13.387428
@@ -2164,6 +2317,7 @@
         {
           "arrive": "2026-11-10T17:06:35+01:00",
           "depart": "2026-11-10T17:07:00+01:00",
+          "line": "w_s_IyutpAcYr_@",
           "location": {
             "lat": 52.531322,
             "lng": 13.382214
@@ -2173,6 +2327,7 @@
         {
           "arrive": "2026-11-10T17:07:35+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "{ys_IeuspA_DfEwVvb@",
           "location": {
             "lat": 52.5355,
             "lng": 13.376986
@@ -2182,6 +2337,7 @@
         {
           "arrive": "2026-11-10T17:09:05+01:00",
           "depart": "2026-11-10T17:09:30+01:00",
+          "line": "svt_IekrpAoA~BeOj[",
           "location": {
             "lat": 52.540096,
             "lng": 13.370265
@@ -2212,6 +2368,7 @@
         {
           "arrive": "2026-11-10T17:08:00+01:00",
           "depart": "2026-11-10T17:10:00+01:00",
+          "line": "gav_IoappAaH~N",
           "location": {
             "lat": 52.546924,
             "lng": 13.358479
@@ -2242,6 +2399,7 @@
         {
           "arrive": "2026-11-10T17:01:00+01:00",
           "depart": "2026-11-10T17:03:00+01:00",
+          "line": "{_r_IidrpAsAeG{@{BmHu]s@h@",
           "location": {
             "lat": 52.526215,
             "lng": 13.369173
@@ -2251,6 +2409,7 @@
         {
           "arrive": "2026-11-10T17:06:45+01:00",
           "depart": "2026-11-10T17:07:00+01:00",
+          "line": "mor_IwmspAmLhL",
           "location": {
             "lat": 52.528712,
             "lng": 13.375801
@@ -2260,6 +2419,7 @@
         {
           "arrive": "2026-11-10T17:07:45+01:00",
           "depart": "2026-11-10T17:08:00+01:00",
+          "line": "{|r_Im`spAoHjHsChAaJxK",
           "location": {
             "lat": 52.530862,
             "lng": 13.373671
@@ -2269,6 +2429,7 @@
         {
           "arrive": "2026-11-10T17:09:45+01:00",
           "depart": "2026-11-10T17:10:00+01:00",
+          "line": "avs_I}grpA_E|EgKgY",
           "location": {
             "lat": 52.534886,
             "lng": 13.36975
